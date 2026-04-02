@@ -146,7 +146,7 @@ Status legend:
 
 ## Phase 8: Hardening And Release Readiness
 
-- [ ] Add structured logging around auth, workspace mutations, uploads, and Hocuspocus persistence.
+- [x] Add structured logging around auth, workspace mutations, uploads, and Hocuspocus persistence.
 - [ ] Audit `shadcn/ui` usage so the product does not drift into mixed component patterns.
 - [ ] Audit dark mode behavior across auth screens, app shell, and the editor wrapper.
 - [ ] Review schema and indexes against realistic workspace and note counts.

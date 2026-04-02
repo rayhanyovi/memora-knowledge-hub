@@ -10,6 +10,7 @@ import { requireUser } from "@/src/lib/auth";
 import { requireWorkspaceRole } from "@/src/lib/authz";
 import { getServerEnv } from "@/src/lib/env";
 import { getWorkspaceInviteByToken } from "@/src/lib/invites";
+import { getEmailDomain, logMemoraEvent } from "@/src/lib/logger";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 import {
@@ -61,6 +62,10 @@ export async function createWorkspaceInvite(
   });
 
   if (!parsed.success) {
+    logMemoraEvent("workspace", "warn", "invite.create.validation_failed", {
+      workspaceId,
+      reason: parsed.error.issues[0]?.message ?? "Invalid invite submission.",
+    });
     return {
       error: parsed.error.issues[0]?.message ?? "Invalid invite submission.",
     };
@@ -78,6 +83,12 @@ export async function createWorkspaceInvite(
       .single();
 
     if (workspaceError || !workspace) {
+      logMemoraEvent("workspace", "warn", "invite.create.failed", {
+        workspaceId,
+        userId: user.id,
+        stage: "workspace_lookup",
+        message: workspaceError?.message ?? "Workspace not found.",
+      });
       return {
         error: workspaceError?.message ?? "Workspace not found.",
       };
@@ -90,6 +101,12 @@ export async function createWorkspaceInvite(
       .maybeSingle();
 
     if (profileError) {
+      logMemoraEvent("workspace", "error", "invite.create.failed", {
+        workspaceId,
+        userId: user.id,
+        stage: "profile_lookup",
+        message: profileError.message,
+      });
       return {
         error: profileError.message,
       };
@@ -106,6 +123,12 @@ export async function createWorkspaceInvite(
         .maybeSingle();
 
       if (membershipError) {
+        logMemoraEvent("workspace", "error", "invite.create.failed", {
+          workspaceId,
+          userId: user.id,
+          stage: "membership_lookup",
+          message: membershipError.message,
+        });
         return {
           error: membershipError.message,
         };
@@ -119,6 +142,13 @@ export async function createWorkspaceInvite(
     });
 
     if (inviteCreationError) {
+      logMemoraEvent("workspace", "warn", "invite.create.rejected", {
+        workspaceId,
+        userId: user.id,
+        role: parsed.data.role,
+        inviteeDomain: getEmailDomain(normalizedEmail),
+        reason: inviteCreationError,
+      });
       return {
         error: inviteCreationError,
       };
@@ -137,6 +167,12 @@ export async function createWorkspaceInvite(
       .maybeSingle();
 
     if (pendingInviteError) {
+      logMemoraEvent("workspace", "error", "invite.create.failed", {
+        workspaceId,
+        userId: user.id,
+        stage: "pending_lookup",
+        message: pendingInviteError.message,
+      });
       return {
         error: pendingInviteError.message,
       };
@@ -154,6 +190,12 @@ export async function createWorkspaceInvite(
         .eq("id", pendingInvite.id);
 
       if (updateError) {
+        logMemoraEvent("workspace", "error", "invite.create.failed", {
+          workspaceId,
+          userId: user.id,
+          stage: "invite_update",
+          message: updateError.message,
+        });
         return {
           error: updateError.message,
         };
@@ -169,6 +211,12 @@ export async function createWorkspaceInvite(
       });
 
       if (insertError) {
+        logMemoraEvent("workspace", "error", "invite.create.failed", {
+          workspaceId,
+          userId: user.id,
+          stage: "invite_insert",
+          message: insertError.message,
+        });
         return {
           error: insertError.message,
         };
@@ -177,11 +225,26 @@ export async function createWorkspaceInvite(
 
     revalidatePath(`/app/${workspaceId}/settings`);
 
+    logMemoraEvent("workspace", "info", "invite.create.succeeded", {
+      workspaceId,
+      userId: user.id,
+      role: parsed.data.role,
+      inviteeDomain: getEmailDomain(normalizedEmail),
+    });
     return {
       success: `Invite ready for ${normalizedEmail}.`,
       inviteUrl: new URL(`/invite/${rawToken}`, getServerEnv().appUrl).toString(),
     };
   } catch (error) {
+    logMemoraEvent("workspace", "error", "invite.create.failed", {
+      workspaceId,
+      userId: user.id,
+      stage: "authorization_or_unknown",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Unable to create a workspace invite.",
+    });
     return {
       error:
         error instanceof Error
@@ -200,6 +263,11 @@ export async function acceptWorkspaceInvite(
   const invite = await getWorkspaceInviteByToken(token);
 
   if (!invite) {
+    logMemoraEvent("workspace", "warn", "invite.accept.failed", {
+      tokenPresent: token.length > 0,
+      userId: user.id,
+      reason: "Invite not found.",
+    });
     return {
       error: "This invite link is no longer available.",
     };
@@ -214,6 +282,12 @@ export async function acceptWorkspaceInvite(
     .maybeSingle();
 
   if (membershipError) {
+    logMemoraEvent("workspace", "error", "invite.accept.failed", {
+      workspaceId: invite.workspaceId,
+      userId: user.id,
+      stage: "membership_lookup",
+      message: membershipError.message,
+    });
     return {
       error: membershipError.message,
     };
@@ -228,6 +302,11 @@ export async function acceptWorkspaceInvite(
   });
 
   if (acceptanceResult.error) {
+    logMemoraEvent("workspace", "warn", "invite.accept.rejected", {
+      workspaceId: invite.workspaceId,
+      userId: user.id,
+      reason: acceptanceResult.error,
+    });
     return {
       error: acceptanceResult.error,
     };
@@ -241,6 +320,12 @@ export async function acceptWorkspaceInvite(
     });
 
     if (insertError) {
+      logMemoraEvent("workspace", "error", "invite.accept.failed", {
+        workspaceId: invite.workspaceId,
+        userId: user.id,
+        stage: "membership_insert",
+        message: insertError.message,
+      });
       return {
         error: insertError.message,
       };
@@ -258,12 +343,23 @@ export async function acceptWorkspaceInvite(
     .maybeSingle();
 
   if (inviteUpdateError) {
+    logMemoraEvent("workspace", "error", "invite.accept.failed", {
+      workspaceId: invite.workspaceId,
+      userId: user.id,
+      stage: "invite_consume",
+      message: inviteUpdateError.message,
+    });
     return {
       error: inviteUpdateError.message,
     };
   }
 
   if (!consumedInvite) {
+    logMemoraEvent("workspace", "warn", "invite.accept.rejected", {
+      workspaceId: invite.workspaceId,
+      userId: user.id,
+      reason: "Invite already consumed.",
+    });
     return {
       error: "This invite link has already been consumed.",
     };
@@ -271,5 +367,10 @@ export async function acceptWorkspaceInvite(
 
   revalidatePath(`/app/${invite.workspaceId}/settings`);
   revalidatePath(`/app/${invite.workspaceId}`);
+  logMemoraEvent("workspace", "info", "invite.accept.succeeded", {
+    workspaceId: invite.workspaceId,
+    userId: user.id,
+    role: invite.role,
+  });
   redirect(`/app/${invite.workspaceId}`);
 }

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { normalizeNextPath } from "@/src/lib/auth-routing";
 import { getServerEnv } from "@/src/lib/env";
+import { getEmailDomain, logMemoraEvent } from "@/src/lib/logger";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
 export interface AuthActionState {
@@ -33,6 +34,9 @@ export async function signInWithEmailPassword(
   });
 
   if (!parsed.success) {
+    logMemoraEvent("auth", "warn", "sign_in.validation_failed", {
+      reason: parsed.error.issues[0]?.message ?? "Invalid form submission.",
+    });
     return {
       error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
     };
@@ -42,11 +46,19 @@ export async function signInWithEmailPassword(
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
+    logMemoraEvent("auth", "warn", "sign_in.failed", {
+      emailDomain: getEmailDomain(parsed.data.email),
+      message: error.message,
+    });
     return {
       error: error.message,
     };
   }
 
+  logMemoraEvent("auth", "info", "sign_in.succeeded", {
+    emailDomain: getEmailDomain(parsed.data.email),
+    nextPath: normalizeNextPath(formData.get("next")?.toString() ?? null),
+  });
   redirect(normalizeNextPath(formData.get("next")?.toString() ?? null));
 }
 
@@ -60,6 +72,9 @@ export async function signUpWithEmailPassword(
   });
 
   if (!parsed.success) {
+    logMemoraEvent("auth", "warn", "sign_up.validation_failed", {
+      reason: parsed.error.issues[0]?.message ?? "Invalid form submission.",
+    });
     return {
       error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
     };
@@ -69,15 +84,27 @@ export async function signUpWithEmailPassword(
   const { data, error } = await supabase.auth.signUp(parsed.data);
 
   if (error) {
+    logMemoraEvent("auth", "warn", "sign_up.failed", {
+      emailDomain: getEmailDomain(parsed.data.email),
+      message: error.message,
+    });
     return {
       error: error.message,
     };
   }
 
   if (data.session) {
+    logMemoraEvent("auth", "info", "sign_up.succeeded", {
+      emailDomain: getEmailDomain(parsed.data.email),
+      sessionIssued: true,
+    });
     redirect(normalizeNextPath(formData.get("next")?.toString() ?? null));
   }
 
+  logMemoraEvent("auth", "info", "sign_up.pending_confirmation", {
+    emailDomain: getEmailDomain(parsed.data.email),
+    sessionIssued: false,
+  });
   return {
     success:
       "Account created. Check your email if confirmation is enabled, then sign in.",
@@ -86,7 +113,13 @@ export async function signUpWithEmailPassword(
 
 export async function signOut() {
   const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   await supabase.auth.signOut();
+  logMemoraEvent("auth", "info", "sign_out.succeeded", {
+    userId: user?.id ?? null,
+  });
   redirect("/login");
 }
 
@@ -99,6 +132,9 @@ export async function requestPasswordReset(
   });
 
   if (!parsed.success) {
+    logMemoraEvent("auth", "warn", "password_reset.validation_failed", {
+      reason: parsed.error.issues[0]?.message ?? "Invalid form submission.",
+    });
     return {
       error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
     };
@@ -111,11 +147,18 @@ export async function requestPasswordReset(
   });
 
   if (error) {
+    logMemoraEvent("auth", "warn", "password_reset.failed", {
+      emailDomain: getEmailDomain(parsed.data.email),
+      message: error.message,
+    });
     return {
       error: error.message,
     };
   }
 
+  logMemoraEvent("auth", "info", "password_reset.requested", {
+    emailDomain: getEmailDomain(parsed.data.email),
+  });
   return {
     success:
       "If that email exists, a password reset link has been sent to your inbox.",
@@ -131,6 +174,9 @@ export async function requestMagicLink(
   });
 
   if (!parsed.success) {
+    logMemoraEvent("auth", "warn", "magic_link.validation_failed", {
+      reason: parsed.error.issues[0]?.message ?? "Invalid form submission.",
+    });
     return {
       error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
     };
@@ -152,11 +198,19 @@ export async function requestMagicLink(
   });
 
   if (error) {
+    logMemoraEvent("auth", "warn", "magic_link.failed", {
+      emailDomain: getEmailDomain(parsed.data.email),
+      message: error.message,
+    });
     return {
       error: error.message,
     };
   }
 
+  logMemoraEvent("auth", "info", "magic_link.requested", {
+    emailDomain: getEmailDomain(parsed.data.email),
+    nextPath: normalizeNextPath(formData.get("next")?.toString() ?? null),
+  });
   return {
     success:
       "Check your inbox for a Memora magic link. Open it on this browser to complete sign-in.",

@@ -1,35 +1,9 @@
-type HocuspocusLogLevel = "info" | "warn" | "error";
-
-interface HocuspocusLogPayload {
-  [key: string]: unknown;
-}
+import { logMemoraEvent } from "@/src/lib/logger";
 
 export function logHocuspocusEvent(
-  level: HocuspocusLogLevel,
+  level: "info" | "warn" | "error",
   event: string,
-  payload: HocuspocusLogPayload = {},
+  payload: Record<string, unknown> = {},
 ) {
-  if (process.env.NODE_ENV === "test") {
-    return;
-  }
-
-  const line = JSON.stringify({
-    scope: "hocuspocus",
-    level,
-    event,
-    timestamp: new Date().toISOString(),
-    ...payload,
-  });
-
-  if (level === "error") {
-    console.error(line);
-    return;
-  }
-
-  if (level === "warn") {
-    console.warn(line);
-    return;
-  }
-
-  console.log(line);
+  logMemoraEvent("hocuspocus", level, event, payload);
 }

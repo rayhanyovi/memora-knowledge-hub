@@ -8,6 +8,7 @@ import {
   validateImageUpload,
 } from "@/src/lib/assets";
 import { requireDocumentRole } from "@/src/lib/authz";
+import { logMemoraEvent } from "@/src/lib/logger";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
 interface AssetUploadRouteProps {
@@ -28,6 +29,12 @@ async function requireAssetDocumentAccess(
   } = await supabase.auth.getUser();
 
   if (!user) {
+    logMemoraEvent("assets", "warn", "assets.access.denied", {
+      workspaceId,
+      documentId,
+      reason: "Unauthenticated request.",
+      allowedRoles,
+    });
     return {
       error: NextResponse.json(
         { error: "Authentication is required." },
@@ -40,6 +47,12 @@ async function requireAssetDocumentAccess(
     const document = await requireDocumentRole(documentId, user.id, allowedRoles);
 
     if (document.workspace_id !== workspaceId) {
+      logMemoraEvent("assets", "warn", "assets.access.denied", {
+        workspaceId,
+        documentId,
+        userId: user.id,
+        reason: "Document does not belong to the requested workspace.",
+      });
       return {
         error: NextResponse.json(
           { error: "Document does not belong to this workspace." },
@@ -48,6 +61,15 @@ async function requireAssetDocumentAccess(
       };
     }
   } catch (error) {
+    logMemoraEvent("assets", "warn", "assets.access.denied", {
+      workspaceId,
+      documentId,
+      userId: user.id,
+      reason:
+        error instanceof Error
+          ? error.message
+          : "You do not have access to this document.",
+    });
     return {
       error: NextResponse.json(
         {
@@ -86,6 +108,11 @@ export async function POST(
   const file = formData.get("file");
 
   if (!(file instanceof File)) {
+    logMemoraEvent("assets", "warn", "assets.upload.rejected", {
+      workspaceId,
+      documentId,
+      reason: "Missing file field.",
+    });
     return NextResponse.json(
       { error: "Upload payload must include a file field." },
       { status: 400 },
@@ -95,6 +122,15 @@ export async function POST(
   try {
     validateImageUpload(file);
   } catch (error) {
+    logMemoraEvent("assets", "warn", "assets.upload.rejected", {
+      workspaceId,
+      documentId,
+      filename: file.name,
+      reason:
+        error instanceof Error
+          ? error.message
+          : "Upload validation failed.",
+    });
     return NextResponse.json(
       {
         error:
@@ -116,12 +152,25 @@ export async function POST(
     });
 
   if (uploadError) {
+    logMemoraEvent("assets", "error", "assets.upload.failed", {
+      workspaceId,
+      documentId,
+      filename: file.name,
+      path: assetPath,
+      message: uploadError.message,
+    });
     return NextResponse.json(
       { error: uploadError.message },
       { status: 500 },
     );
   }
 
+  logMemoraEvent("assets", "info", "assets.upload.succeeded", {
+    workspaceId,
+    documentId,
+    filename: file.name,
+    path: assetPath,
+  });
   return NextResponse.json({
     bucket: WORKSPACE_ASSETS_BUCKET,
     path: assetPath,
@@ -148,6 +197,12 @@ export async function GET(
   }
 
   if (!assetPath || !isWorkspaceAssetPathForDocument(workspaceId, documentId, assetPath)) {
+    logMemoraEvent("assets", "warn", "assets.read.rejected", {
+      workspaceId,
+      documentId,
+      path: assetPath,
+      reason: "Asset path is invalid for this document.",
+    });
     return NextResponse.json(
       { error: "Asset path is invalid for this document." },
       { status: 400 },
@@ -159,12 +214,23 @@ export async function GET(
     .download(assetPath);
 
   if (error) {
+    logMemoraEvent("assets", "warn", "assets.read.failed", {
+      workspaceId,
+      documentId,
+      path: assetPath,
+      message: error.message,
+    });
     return NextResponse.json(
       { error: error.message },
       { status: 404 },
     );
   }
 
+  logMemoraEvent("assets", "info", "assets.read.succeeded", {
+    workspaceId,
+    documentId,
+    path: assetPath,
+  });
   return new Response(data, {
     headers: {
       "Cache-Control": "private, max-age=3600",
@@ -191,6 +257,12 @@ export async function DELETE(
   }
 
   if (!assetPath || !isWorkspaceAssetPathForDocument(workspaceId, documentId, assetPath)) {
+    logMemoraEvent("assets", "warn", "assets.delete.rejected", {
+      workspaceId,
+      documentId,
+      path: assetPath,
+      reason: "Asset path is invalid for this document.",
+    });
     return NextResponse.json(
       { error: "Asset path is invalid for this document." },
       { status: 400 },
@@ -202,12 +274,23 @@ export async function DELETE(
     .remove([assetPath]);
 
   if (error) {
+    logMemoraEvent("assets", "error", "assets.delete.failed", {
+      workspaceId,
+      documentId,
+      path: assetPath,
+      message: error.message,
+    });
     return NextResponse.json(
       { error: error.message },
       { status: 500 },
     );
   }
 
+  logMemoraEvent("assets", "info", "assets.delete.succeeded", {
+    workspaceId,
+    documentId,
+    path: assetPath,
+  });
   return new Response(null, {
     status: 204,
   });

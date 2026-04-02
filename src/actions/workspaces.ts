@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireUser } from "@/src/lib/auth";
+import { logMemoraEvent } from "@/src/lib/logger";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 
 export interface WorkspaceActionState {
@@ -32,6 +33,9 @@ export async function createTeamWorkspace(
   });
 
   if (!parsed.success) {
+    logMemoraEvent("workspace", "warn", "workspace.create.validation_failed", {
+      reason: parsed.error.issues[0]?.message ?? "Invalid form submission.",
+    });
     return {
       error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
     };
@@ -50,6 +54,11 @@ export async function createTeamWorkspace(
     .single();
 
   if (workspaceError) {
+    logMemoraEvent("workspace", "error", "workspace.create.failed", {
+      userId: user.id,
+      message: workspaceError.message,
+      stage: "workspace_insert",
+    });
     return {
       error: workspaceError.message,
     };
@@ -62,6 +71,12 @@ export async function createTeamWorkspace(
   });
 
   if (membershipError) {
+    logMemoraEvent("workspace", "error", "workspace.create.failed", {
+      userId: user.id,
+      workspaceId: workspace.id,
+      message: membershipError.message,
+      stage: "membership_insert",
+    });
     return {
       error: membershipError.message,
     };
@@ -81,6 +96,12 @@ export async function createTeamWorkspace(
     .single();
 
   if (documentError) {
+    logMemoraEvent("workspace", "error", "workspace.create.failed", {
+      userId: user.id,
+      workspaceId: workspace.id,
+      message: documentError.message,
+      stage: "starter_document_insert",
+    });
     return {
       error: documentError.message,
     };
@@ -93,10 +114,22 @@ export async function createTeamWorkspace(
   });
 
   if (bodyError) {
+    logMemoraEvent("workspace", "error", "workspace.create.failed", {
+      userId: user.id,
+      workspaceId: workspace.id,
+      documentId: document.id,
+      message: bodyError.message,
+      stage: "starter_body_insert",
+    });
     return {
       error: bodyError.message,
     };
   }
 
+  logMemoraEvent("workspace", "info", "workspace.create.succeeded", {
+    userId: user.id,
+    workspaceId: workspace.id,
+    documentId: document.id,
+  });
   redirect(`/app/${workspace.id}`);
 }
