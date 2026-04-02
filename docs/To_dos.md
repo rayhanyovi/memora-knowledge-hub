@@ -66,7 +66,7 @@ Status legend:
 - [x] Implement team workspace creation flow.
 - [x] Add the workspace settings route and shell.
 - [x] Add workspace member listing with role display.
-- [ ] Add role update actions for owner and admin users.
+- [x] Add role update actions for owner and admin users.
 - [ ] Implement invite creation flow for owner and admin users.
 - [ ] Add `/invite/[token]` invite acceptance route.
 - [ ] Enforce invite expiry, one-time consumption, and duplicate-membership handling.

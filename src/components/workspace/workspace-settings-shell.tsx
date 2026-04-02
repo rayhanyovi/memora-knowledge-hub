@@ -11,6 +11,7 @@ import {
 } from "@/src/components/ui/card";
 import type { WorkspaceRow } from "@/src/types/database";
 import type { WorkspaceMemberListItem } from "@/src/lib/data/workspaces";
+import { WorkspaceMemberRoleForm } from "@/src/components/workspace/workspace-member-role-form";
 
 interface WorkspaceSettingsShellProps {
   workspace: WorkspaceRow;
@@ -23,6 +24,11 @@ export function WorkspaceSettingsShell({
   members,
   currentUserId,
 }: WorkspaceSettingsShellProps) {
+  const currentUserRole =
+    members.find((member) => member.userId === currentUserId)?.role ?? "viewer";
+  const canManageRoles =
+    currentUserRole === "owner" || currentUserRole === "admin";
+
   return (
     <main className="min-h-screen bg-background px-6 py-8 text-foreground sm:px-8">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -107,12 +113,24 @@ export function WorkspaceSettingsShell({
                     </p>
                   </div>
 
-                  <div className="text-right">
-                    <p className="text-sm font-medium capitalize">{member.role}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Joined {joinedAt}
-                    </p>
-                  </div>
+                  {canManageRoles &&
+                  member.userId !== currentUserId &&
+                  member.role !== "owner" ? (
+                    <WorkspaceMemberRoleForm
+                      workspaceId={workspace.id}
+                      userId={member.userId}
+                      currentRole={member.role}
+                    />
+                  ) : (
+                    <div className="text-right">
+                      <p className="text-sm font-medium capitalize">
+                        {member.role}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Joined {joinedAt}
+                      </p>
+                    </div>
+                  )}
                 </div>
               );
             })}
