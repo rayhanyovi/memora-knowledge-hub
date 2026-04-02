@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 
 import type { AuthActionState } from "@/src/actions/auth";
+import { buildNextHref } from "@/src/lib/auth-routing";
 import { Button } from "@/src/components/ui/button";
 import {
   Card,
@@ -22,9 +23,10 @@ interface MagicLinkFormProps {
     state: AuthActionState,
     payload: FormData,
   ) => Promise<AuthActionState>;
+  next?: string | null;
 }
 
-export function MagicLinkForm({ action }: MagicLinkFormProps) {
+export function MagicLinkForm({ action, next }: MagicLinkFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
 
   return (
@@ -38,6 +40,7 @@ export function MagicLinkForm({ action }: MagicLinkFormProps) {
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-5">
+          {next ? <input type="hidden" name="next" value={next} /> : null}
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -66,7 +69,10 @@ export function MagicLinkForm({ action }: MagicLinkFormProps) {
 
         <p className="mt-5 text-sm text-muted-foreground">
           Prefer your password instead?{" "}
-          <Link className="font-medium text-primary" href="/login">
+          <Link
+            className="font-medium text-primary"
+            href={buildNextHref("/login", next)}
+          >
             Sign in
           </Link>
         </p>

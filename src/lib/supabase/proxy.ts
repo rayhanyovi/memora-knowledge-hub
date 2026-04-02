@@ -7,6 +7,11 @@ import type { NextRequest } from "next/server";
 import { getPublicEnv } from "@/src/lib/env";
 import type { Database } from "@/src/types/database";
 
+export interface SessionUpdateResult {
+  response: NextResponse;
+  isAuthenticated: boolean;
+}
+
 export async function updateSession(request: NextRequest) {
   const env = getPublicEnv();
   let response = NextResponse.next();
@@ -38,7 +43,10 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
 
-  return response;
+  return {
+    response,
+    isAuthenticated: !error && !!data?.claims?.sub,
+  } satisfies SessionUpdateResult;
 }

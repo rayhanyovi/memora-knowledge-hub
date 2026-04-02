@@ -1,24 +1,13 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+import { normalizeNextPath } from "@/src/lib/auth-routing";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
-
-function getSafeRedirectPath(candidate: string | null) {
-  if (!candidate) {
-    return "/app";
-  }
-
-  if (!candidate.startsWith("/") || candidate.startsWith("//")) {
-    return "/app";
-  }
-
-  return candidate;
-}
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
-  const next = getSafeRedirectPath(requestUrl.searchParams.get("next"));
+  const next = normalizeNextPath(requestUrl.searchParams.get("next"));
   const fallbackUrl = new URL("/login", requestUrl.origin);
 
   if (!code) {

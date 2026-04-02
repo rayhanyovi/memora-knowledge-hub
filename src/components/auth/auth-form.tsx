@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 
 import type { AuthActionState } from "@/src/actions/auth";
+import { buildNextHref } from "@/src/lib/auth-routing";
 import { Button } from "@/src/components/ui/button";
 import {
   Card,
@@ -29,6 +30,7 @@ interface AuthFormProps {
   altHref: string;
   altLabel: string;
   altText: string;
+  next?: string | null;
 }
 
 export function AuthForm({
@@ -39,6 +41,7 @@ export function AuthForm({
   altHref,
   altLabel,
   altText,
+  next,
 }: AuthFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
 
@@ -50,6 +53,7 @@ export function AuthForm({
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-5">
+          {next ? <input type="hidden" name="next" value={next} /> : null}
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -88,24 +92,33 @@ export function AuthForm({
         </form>
 
         <div className="mt-5">
-          <SocialAuthButtons />
+          <SocialAuthButtons next={next} />
         </div>
 
         <div className="mt-5 space-y-3 text-sm text-muted-foreground">
           <div className="flex items-center justify-between gap-4">
             <p>
               {altText}{" "}
-              <Link className="font-medium text-primary" href={altHref}>
+              <Link
+                className="font-medium text-primary"
+                href={buildNextHref(altHref, next)}
+              >
                 {altLabel}
               </Link>
             </p>
-            <Link className="font-medium text-primary" href="/forgot-password">
+            <Link
+              className="font-medium text-primary"
+              href={buildNextHref("/forgot-password", next)}
+            >
               Forgot password?
             </Link>
           </div>
           <p>
             Prefer passwordless sign-in?{" "}
-            <Link className="font-medium text-primary" href="/magic-link">
+            <Link
+              className="font-medium text-primary"
+              href={buildNextHref("/magic-link", next)}
+            >
               Use a magic link
             </Link>
           </p>

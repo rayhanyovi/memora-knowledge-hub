@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/card";
+import { buildNextHref } from "@/src/lib/auth-routing";
 import { getCurrentUser } from "@/src/lib/auth";
 import { getWorkspaceInviteByToken, isInviteExpired } from "@/src/lib/invites";
 
@@ -42,6 +43,7 @@ export default async function WorkspaceInvitePage({
   params,
 }: WorkspaceInvitePageProps) {
   const { token } = await params;
+  const inviteReturnPath = `/invite/${token}`;
   const [user, invite] = await Promise.all([
     getCurrentUser(),
     getWorkspaceInviteByToken(token),
@@ -101,10 +103,12 @@ export default async function WorkspaceInvitePage({
         >
           <div className="space-y-3">
             <Button asChild className="w-full">
-              <Link href="/login">Sign in</Link>
+              <Link href={buildNextHref("/login", inviteReturnPath)}>Sign in</Link>
             </Button>
             <Button asChild className="w-full" variant="outline">
-              <Link href="/signup">Create account</Link>
+              <Link href={buildNextHref("/signup", inviteReturnPath)}>
+                Create account
+              </Link>
             </Button>
           </div>
         </InviteStatusCard>
@@ -139,7 +143,9 @@ export default async function WorkspaceInvitePage({
                 Sign in as {invite.email} to accept this invite.
               </p>
               <Button asChild className="w-full" variant="outline">
-                <Link href="/login">Switch account</Link>
+                <Link href={buildNextHref("/login", inviteReturnPath)}>
+                  Switch account
+                </Link>
               </Button>
             </div>
           )}

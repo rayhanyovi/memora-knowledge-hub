@@ -3,9 +3,14 @@
 import { useState } from "react";
 
 import { Button } from "@/src/components/ui/button";
+import { normalizeNextPath } from "@/src/lib/auth-routing";
 import { createBrowserSupabaseClient } from "@/src/lib/supabase/browser";
 
-export function SocialAuthButtons() {
+interface SocialAuthButtonsProps {
+  next?: string | null;
+}
+
+export function SocialAuthButtons({ next }: SocialAuthButtonsProps) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
@@ -15,7 +20,7 @@ export function SocialAuthButtons() {
 
     const supabase = createBrowserSupabaseClient();
     const callbackUrl = new URL("/auth/callback", window.location.origin);
-    callbackUrl.searchParams.set("next", "/app");
+    callbackUrl.searchParams.set("next", normalizeNextPath(next));
 
     const { error: signInError } = await supabase.auth.signInWithOAuth({
       provider: "google",

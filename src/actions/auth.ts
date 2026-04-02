@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { normalizeNextPath } from "@/src/lib/auth-routing";
 import { getServerEnv } from "@/src/lib/env";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
@@ -46,7 +47,7 @@ export async function signInWithEmailPassword(
     };
   }
 
-  redirect("/app");
+  redirect(normalizeNextPath(formData.get("next")?.toString() ?? null));
 }
 
 export async function signUpWithEmailPassword(
@@ -74,7 +75,7 @@ export async function signUpWithEmailPassword(
   }
 
   if (data.session) {
-    redirect("/app");
+    redirect(normalizeNextPath(formData.get("next")?.toString() ?? null));
   }
 
   return {
@@ -138,7 +139,10 @@ export async function requestMagicLink(
   const supabase = await createServerSupabaseClient();
   const { appUrl } = getServerEnv();
   const callbackUrl = new URL("/auth/callback", appUrl);
-  callbackUrl.searchParams.set("next", "/app");
+  callbackUrl.searchParams.set(
+    "next",
+    normalizeNextPath(formData.get("next")?.toString() ?? null),
+  );
 
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,

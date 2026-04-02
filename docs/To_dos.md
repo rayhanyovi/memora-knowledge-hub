@@ -35,8 +35,8 @@ Status legend:
 - [x] Add magic-link return and confirm handling through `/auth/callback`.
 - [x] Add root-level `proxy.ts` for Supabase SSR session refresh using Next.js 16 `proxy` conventions.
 - [x] Refresh auth cookies in `proxy.ts` and pass the refreshed session through app routes safely.
-- [ ] Harden route protection for `/login`, `/signup`, `/auth/callback`, `/app`, and `/invite/[token]`.
-- [ ] Add claims-validated protected-route checks where v1 auth decisions depend on verified identity.
+- [x] Harden route protection for `/login`, `/signup`, `/auth/callback`, `/app`, and `/invite/[token]`.
+- [x] Add claims-validated protected-route checks where v1 auth decisions depend on verified identity.
 - [ ] Add Vitest coverage for auth helpers and redirect logic.
 - [ ] Add Playwright coverage for password signup, password login, Google callback, magic-link callback, and signout.
 

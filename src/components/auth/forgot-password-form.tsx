@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 
 import type { AuthActionState } from "@/src/actions/auth";
+import { buildNextHref } from "@/src/lib/auth-routing";
 import { Button } from "@/src/components/ui/button";
 import {
   Card,
@@ -22,9 +23,10 @@ interface ForgotPasswordFormProps {
     state: AuthActionState,
     payload: FormData,
   ) => Promise<AuthActionState>;
+  next?: string | null;
 }
 
-export function ForgotPasswordForm({ action }: ForgotPasswordFormProps) {
+export function ForgotPasswordForm({ action, next }: ForgotPasswordFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
 
   return (
@@ -65,7 +67,10 @@ export function ForgotPasswordForm({ action }: ForgotPasswordFormProps) {
 
         <p className="mt-5 text-sm text-muted-foreground">
           Remembered your password?{" "}
-          <Link className="font-medium text-primary" href="/login">
+          <Link
+            className="font-medium text-primary"
+            href={buildNextHref("/login", next)}
+          >
             Sign in
           </Link>
         </p>
