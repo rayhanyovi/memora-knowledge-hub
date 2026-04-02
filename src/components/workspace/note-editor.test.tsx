@@ -7,23 +7,9 @@ const noteEditorMocks = vi.hoisted(() => ({
   createHocuspocusPersistenceAdapter: vi.fn(() => ({
     kind: "persistence-adapter",
   })),
-  blockEditor: vi.fn(
-    ({
-      documentId,
-      pageReferences,
-    }: {
-      documentId: string;
-      pageReferences: Array<{ id: string; title: string }>;
-    }) => (
-      <div data-testid="block-editor">
-        {documentId}:{pageReferences.length}
-      </div>
-    ),
-  ),
 }));
 
 vi.mock("@blocksmith/editor", () => ({
-  BlockEditor: noteEditorMocks.blockEditor,
   createHocuspocusPersistenceAdapter:
     noteEditorMocks.createHocuspocusPersistenceAdapter,
 }));
@@ -48,7 +34,7 @@ describe("NoteEditor", () => {
     process.env.NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL = "ws://127.0.0.1:1234";
   });
 
-  it("mounts BlockEditor with the active document, page references, and Memora adapters", () => {
+  it("wires the active document and Memora adapters into the note editor shell", () => {
     render(
       <AppRouterContext.Provider
         value={{
@@ -100,7 +86,8 @@ describe("NoteEditor", () => {
       </AppRouterContext.Provider>,
     );
 
-    expect(screen.getByTestId("block-editor").textContent).toBe("document-1:2");
+    expect(screen.getByDisplayValue("Welcome")).toBeDefined();
+    expect(screen.getByText("Metadata saved to Supabase")).toBeDefined();
     expect(
       noteEditorMocks.createHocuspocusPersistenceAdapter,
     ).toHaveBeenCalledWith(
@@ -110,6 +97,5 @@ describe("NoteEditor", () => {
         documentNamePrefix: "workspace/workspace-1/document/",
       }),
     );
-    expect(noteEditorMocks.blockEditor).toHaveBeenCalledTimes(1);
   });
 });

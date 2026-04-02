@@ -5,6 +5,10 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { getPublicEnv } from "@/src/lib/env";
+import {
+  readMockSessionCookieValue,
+  MEMORA_E2E_SESSION_COOKIE,
+} from "@/src/lib/e2e/mock-auth";
 import type { Database } from "@/src/types/database";
 
 export interface SessionUpdateResult {
@@ -15,6 +19,15 @@ export interface SessionUpdateResult {
 export async function updateSession(request: NextRequest) {
   const env = getPublicEnv();
   let response = NextResponse.next();
+
+  if (env.isE2EAuthMockEnabled) {
+    return {
+      response,
+      isAuthenticated: !!readMockSessionCookieValue(
+        request.cookies.get(MEMORA_E2E_SESSION_COOKIE)?.value,
+      ),
+    } satisfies SessionUpdateResult;
+  }
 
   if (!env.isSupabaseConfigured) {
     return {

@@ -33,6 +33,7 @@ export default defineConfig({
         timeout: 120_000,
         env: {
           NEXT_PUBLIC_MEMORA_MODE: "saas",
+          NEXT_PUBLIC_MEMORA_E2E_AUTH_MOCK: "1",
           NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
           NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-anon-key",
           SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",

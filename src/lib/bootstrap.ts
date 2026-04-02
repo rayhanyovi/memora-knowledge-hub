@@ -2,6 +2,8 @@ import "server-only";
 
 import type { User } from "@supabase/supabase-js";
 
+import { getPublicEnv } from "@/src/lib/env";
+import { ensureMockUserBootstrap } from "@/src/lib/e2e/mock-auth";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 
 function starterTitle(user: User) {
@@ -15,6 +17,10 @@ function starterTitle(user: User) {
 }
 
 export async function ensureUserBootstrap(user: User) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    return ensureMockUserBootstrap(user);
+  }
+
   const admin = createAdminSupabaseClient();
 
   const { error: profileError } = await admin.from("profiles").upsert(

@@ -38,7 +38,7 @@ Status legend:
 - [x] Harden route protection for `/login`, `/signup`, `/auth/callback`, `/app`, and `/invite/[token]`.
 - [x] Add claims-validated protected-route checks where v1 auth decisions depend on verified identity.
 - [x] Add Vitest coverage for auth helpers and redirect logic.
-- [ ] Add Playwright coverage for password signup, password login, Google callback, magic-link callback, and signout.
+- [x] Add Playwright coverage for password signup, password login, Google callback, magic-link callback, and signout.
 
 ## Phase 2: Database And Storage Foundation
 
@@ -155,7 +155,7 @@ Status legend:
 
 ## Definition Of Done For V1
 
-- [ ] A new user can sign up or sign in through password, Google, or magic link and receive a personal workspace automatically.
+- [x] A new user can sign up or sign in through password, Google, or magic link and receive a personal workspace automatically.
   Verification: Playwright auth flows plus Vitest bootstrap-idempotency coverage.
 - [ ] A team workspace can be created and shared through invite links.
   Verification: Playwright invite acceptance flow plus Vitest invite-token validation and authz coverage.

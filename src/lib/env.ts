@@ -18,6 +18,10 @@ function sanitizeMode(rawMode: string | undefined): Mode {
   return rawMode === "self_host" ? "self_host" : "saas";
 }
 
+function isTruthyFlag(rawValue: string | undefined) {
+  return rawValue === "1" || rawValue === "true";
+}
+
 function readEnvValue(name: string) {
   return process.env[name]?.trim() ?? "";
 }
@@ -45,6 +49,9 @@ export function formatMissingEnvMessage(scope: string, missingKeys: string[]) {
 
 export function getPublicEnv() {
   const mode = sanitizeMode(process.env.NEXT_PUBLIC_MEMORA_MODE);
+  const isE2EAuthMockEnabled = isTruthyFlag(
+    process.env.NEXT_PUBLIC_MEMORA_E2E_AUTH_MOCK,
+  );
   const supabaseUrl = resolveEnvValue(
     "NEXT_PUBLIC_SUPABASE_URL",
     "https://example.supabase.co",
@@ -74,6 +81,7 @@ export function getPublicEnv() {
 
   return {
     mode,
+    isE2EAuthMockEnabled,
     supabaseUrl: supabaseUrl.value,
     supabaseAnonKey: supabaseAnonKey.value,
     hocuspocusUrl: hocuspocusUrl.value,

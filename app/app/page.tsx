@@ -27,10 +27,10 @@ export default async function AppEntryPage() {
   }
 
   const user = await requireUser();
-  try {
-    const { workspaceId, documentId } = await ensureUserBootstrap(user);
+  let bootstrapResult: Awaited<ReturnType<typeof ensureUserBootstrap>>;
 
-    redirect(`/app/${workspaceId}/notes/${documentId}`);
+  try {
+    bootstrapResult = await ensureUserBootstrap(user);
   } catch (error) {
     return (
       <FallbackState
@@ -49,4 +49,6 @@ export default async function AppEntryPage() {
       />
     );
   }
+
+  redirect(`/app/${bootstrapResult.workspaceId}/notes/${bootstrapResult.documentId}`);
 }

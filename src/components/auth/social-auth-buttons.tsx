@@ -36,12 +36,20 @@ export function SocialAuthButtons({ next }: SocialAuthButtonsProps) {
       return;
     }
 
+    const callbackUrl = new URL("/auth/callback", window.location.origin);
+    callbackUrl.searchParams.set("next", normalizeNextPath(next));
+
+    if (env.isE2EAuthMockEnabled) {
+      callbackUrl.searchParams.set("mock_provider", "google");
+      callbackUrl.searchParams.set("mock_email", "google-user@memora.app");
+      window.location.assign(callbackUrl.toString());
+      return;
+    }
+
     setError(null);
     setIsPending(true);
 
     const supabase = createBrowserSupabaseClient();
-    const callbackUrl = new URL("/auth/callback", window.location.origin);
-    callbackUrl.searchParams.set("next", normalizeNextPath(next));
 
     const { error: signInError } = await supabase.auth.signInWithOAuth({
       provider: "google",

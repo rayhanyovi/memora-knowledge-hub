@@ -1,9 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { z } from "zod";
 
 import { normalizeNextPath } from "@/src/lib/auth-routing";
+import {
+  buildMockSessionCookieValue,
+  provisionMockUser,
+  registerMockEmailUser,
+  authenticateMockEmailUser,
+  MEMORA_E2E_SESSION_COOKIE,
+} from "@/src/lib/e2e/mock-auth";
 import {
   formatMissingEnvMessage,
   getServerEnv,
@@ -31,6 +39,10 @@ const emailSchema = z.object({
 function getAuthEnvErrorMessage() {
   const env = getServerEnv();
 
+  if (env.isE2EAuthMockEnabled) {
+    return null;
+  }
+
   if (env.isSupabaseConfigured) {
     return null;
   }
@@ -49,6 +61,7 @@ export async function signInWithEmailPassword(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const env = getServerEnv();
   const authEnvError = getAuthEnvErrorMessage();
 
   if (authEnvError) {
@@ -69,6 +82,28 @@ export async function signInWithEmailPassword(
     return {
       error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
     };
+  }
+
+  if (env.isE2EAuthMockEnabled) {
+    const result = authenticateMockEmailUser(
+      parsed.data.email,
+      parsed.data.password,
+    );
+
+    if (result.error) {
+      return {
+        error: result.error,
+      };
+    }
+
+    const cookieStore = await cookies();
+    cookieStore.set(MEMORA_E2E_SESSION_COOKIE, buildMockSessionCookieValue(parsed.data.email), {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
+
+    redirect(normalizeNextPath(formData.get("next")?.toString() ?? null));
   }
 
   const supabase = await createServerSupabaseClient();
@@ -95,6 +130,7 @@ export async function signUpWithEmailPassword(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const env = getServerEnv();
   const authEnvError = getAuthEnvErrorMessage();
 
   if (authEnvError) {
@@ -115,6 +151,25 @@ export async function signUpWithEmailPassword(
     return {
       error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
     };
+  }
+
+  if (env.isE2EAuthMockEnabled) {
+    const result = registerMockEmailUser(parsed.data.email, parsed.data.password);
+
+    if (result.error) {
+      return {
+        error: result.error,
+      };
+    }
+
+    const cookieStore = await cookies();
+    cookieStore.set(MEMORA_E2E_SESSION_COOKIE, buildMockSessionCookieValue(parsed.data.email), {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
+
+    redirect(normalizeNextPath(formData.get("next")?.toString() ?? null));
   }
 
   const supabase = await createServerSupabaseClient();
@@ -149,6 +204,14 @@ export async function signUpWithEmailPassword(
 }
 
 export async function signOut() {
+  const env = getServerEnv();
+
+  if (env.isE2EAuthMockEnabled) {
+    const cookieStore = await cookies();
+    cookieStore.delete(MEMORA_E2E_SESSION_COOKIE);
+    redirect("/login");
+  }
+
   if (getAuthEnvErrorMessage()) {
     redirect("/login");
   }
@@ -168,6 +231,7 @@ export async function requestPasswordReset(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const env = getServerEnv();
   const authEnvError = getAuthEnvErrorMessage();
 
   if (authEnvError) {
@@ -189,8 +253,15 @@ export async function requestPasswordReset(
     };
   }
 
+  if (env.isE2EAuthMockEnabled) {
+    return {
+      success:
+        "If that email exists, a password reset link has been sent to your inbox.",
+    };
+  }
+
   const supabase = await createServerSupabaseClient();
-  const { appUrl } = getServerEnv();
+  const { appUrl } = env;
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${appUrl}/reset-password`,
   });
@@ -218,6 +289,7 @@ export async function requestMagicLink(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const env = getServerEnv();
   const authEnvError = getAuthEnvErrorMessage();
 
   if (authEnvError) {
@@ -239,8 +311,16 @@ export async function requestMagicLink(
     };
   }
 
+  if (env.isE2EAuthMockEnabled) {
+    provisionMockUser(parsed.data.email, "magic_link");
+    return {
+      success:
+        "Check your inbox for a Memora magic link. Open it on this browser to complete sign-in.",
+    };
+  }
+
   const supabase = await createServerSupabaseClient();
-  const { appUrl } = getServerEnv();
+  const { appUrl } = env;
   const callbackUrl = new URL("/auth/callback", appUrl);
   callbackUrl.searchParams.set(
     "next",

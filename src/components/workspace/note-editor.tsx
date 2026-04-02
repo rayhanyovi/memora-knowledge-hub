@@ -1,11 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import {
-  BlockEditor,
-  type CollaborationUser,
-  type PageReference,
-} from "@blocksmith/editor";
+import type { CollaborationUser, PageReference } from "@blocksmith/editor";
 import { useRouter } from "next/navigation";
 
 import {
@@ -19,6 +15,7 @@ import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
 import { Select } from "@/src/components/ui/select";
+import { BlockEditorShell } from "@/src/components/workspace/block-editor-shell";
 import { createMemoraRealtimePersistenceAdapter } from "@/src/lib/blocksmith/persistence";
 import { createMemoraFileUploadAdapter } from "@/src/lib/blocksmith/uploads";
 import {
@@ -328,7 +325,7 @@ export function NoteEditor({
               {editorConfigError}
             </div>
           ) : (
-            <BlockEditor
+            <BlockEditorShell
               documentId={documentId}
               pageReferences={pageReferences}
               persistence={persistence}

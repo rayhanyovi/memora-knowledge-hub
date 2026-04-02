@@ -6,6 +6,13 @@ import type {
   WorkspaceRow,
   WorkspaceType,
 } from "@/src/types/database";
+import { getCurrentUser } from "@/src/lib/auth";
+import { getPublicEnv } from "@/src/lib/env";
+import {
+  getMockPersonalWorkspaceForUser,
+  getMockWorkspaceForUser,
+  listMockUserWorkspaces,
+} from "@/src/lib/e2e/mock-auth";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
 export interface WorkspaceNavigationItem {
@@ -33,6 +40,16 @@ export interface WorkspaceInviteListItem {
 }
 
 export async function getWorkspaceForUser(workspaceId: string) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return null;
+    }
+
+    return getMockWorkspaceForUser(user.id, workspaceId);
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("workspaces")
@@ -48,6 +65,10 @@ export async function getWorkspaceForUser(workspaceId: string) {
 }
 
 export async function getPersonalWorkspaceForUser(userId: string) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    return getMockPersonalWorkspaceForUser(userId);
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("workspaces")
@@ -64,6 +85,10 @@ export async function getPersonalWorkspaceForUser(userId: string) {
 }
 
 export async function listUserWorkspaces(userId: string) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    return listMockUserWorkspaces(userId);
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data: memberships, error: membershipError } = await supabase
     .from("workspace_members")
