@@ -33,8 +33,8 @@ Status legend:
 - [x] Add `/auth/callback` to complete Google OAuth sign-in.
 - [x] Add magic-link request flow from the auth UI.
 - [x] Add magic-link return and confirm handling through `/auth/callback`.
-- [ ] Add root-level `proxy.ts` for Supabase SSR session refresh using Next.js 16 `proxy` conventions.
-- [ ] Refresh auth cookies in `proxy.ts` and pass the refreshed session through app routes safely.
+- [x] Add root-level `proxy.ts` for Supabase SSR session refresh using Next.js 16 `proxy` conventions.
+- [x] Refresh auth cookies in `proxy.ts` and pass the refreshed session through app routes safely.
 - [ ] Harden route protection for `/login`, `/signup`, `/auth/callback`, `/app`, and `/invite/[token]`.
 - [ ] Add claims-validated protected-route checks where v1 auth decisions depend on verified identity.
 - [ ] Add Vitest coverage for auth helpers and redirect logic.
