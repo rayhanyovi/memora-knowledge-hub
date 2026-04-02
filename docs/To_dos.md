@@ -148,7 +148,7 @@ Status legend:
 
 - [x] Add structured logging around auth, workspace mutations, uploads, and Hocuspocus persistence.
 - [x] Audit `shadcn/ui` usage so the product does not drift into mixed component patterns.
-- [ ] Audit dark mode behavior across auth screens, app shell, and the editor wrapper.
+- [x] Audit dark mode behavior across auth screens, app shell, and the editor wrapper.
 - [x] Review schema and indexes against realistic workspace and note counts.
 - [x] Review `docs/Overview.md`, `docs/Techplan.md`, and `docs/To_dos.md` so all three remain aligned with shipped behavior.
 - [ ] Run the full release checklist: `lint`, `build`, `test:unit`, and `test:e2e`.
