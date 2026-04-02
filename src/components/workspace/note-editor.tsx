@@ -1,7 +1,11 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { BlockEditor, type PageReference } from "@blocksmith/editor";
+import {
+  BlockEditor,
+  type CollaborationUser,
+  type PageReference,
+} from "@blocksmith/editor";
 import { useRouter } from "next/navigation";
 
 import {
@@ -27,6 +31,7 @@ interface NoteEditorProps {
   parentId: string | null;
   documents: Pick<DocumentRow, "id" | "title" | "parent_id">[];
   pageReferences: PageReference[];
+  collaborationUser: CollaborationUser;
 }
 
 export function NoteEditor({
@@ -40,6 +45,7 @@ export function NoteEditor({
   parentId,
   documents,
   pageReferences,
+  collaborationUser,
 }: NoteEditorProps) {
   const router = useRouter();
   const [draftTitle, setDraftTitle] = useState(title);
@@ -292,6 +298,7 @@ export function NoteEditor({
             documentId={documentId}
             pageReferences={pageReferences}
             persistence={persistence}
+            collaborationUser={collaborationUser}
             onNavigateToPage={(pageId) => {
               router.push(`/app/${workspaceId}/notes/${pageId}`);
             }}

@@ -8,6 +8,7 @@ import { Button } from "@/src/components/ui/button";
 import { cn } from "@/src/lib/utils";
 import type { DocumentRow, WorkspaceRow } from "@/src/types/database";
 import type { WorkspaceNavigationItem } from "@/src/lib/data/workspaces";
+import { createCollaborationUser } from "@/src/lib/collaboration";
 
 import { CreateWorkspaceForm } from "./create-workspace-form";
 import { NoteEditor } from "./note-editor";
@@ -19,6 +20,11 @@ interface WorkspaceShellProps {
   documents: DocumentRow[];
   activeDocument: DocumentRow;
   userEmail: string;
+  currentUser: {
+    id: string;
+    displayName: string | null;
+    email: string | null;
+  };
 }
 
 export function WorkspaceShell({
@@ -27,12 +33,14 @@ export function WorkspaceShell({
   documents,
   activeDocument,
   userEmail,
+  currentUser,
 }: WorkspaceShellProps) {
   const pageReferences: PageReference[] = documents.map((document) => ({
     id: document.id,
     title: document.title,
     icon: document.icon ?? undefined,
   }));
+  const collaborationUser = createCollaborationUser(currentUser);
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -138,6 +146,7 @@ export function WorkspaceShell({
           parentId={activeDocument.parent_id}
           documents={documents}
           pageReferences={pageReferences}
+          collaborationUser={collaborationUser}
         />
       </main>
     </div>

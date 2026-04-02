@@ -106,7 +106,7 @@ Status legend:
 - [x] Keep the temporary IndexedDB-only persistence path behind a Memora adapter boundary.
 - [x] Add a standalone Hocuspocus service to the Memora repo.
 - [x] Replace the temporary IndexedDB-only path with Hocuspocus plus IndexedDB cache behavior.
-- [ ] Pass collaboration user metadata from Memora into Blocksmith.
+- [x] Pass collaboration user metadata from Memora into Blocksmith.
 - [x] Parse and validate realtime room names in the format `workspace/{workspaceId}/document/{documentId}`.
 - [x] Authenticate websocket connections with the Supabase session token.
 - [x] Enforce workspace membership and document access checks inside the realtime server.

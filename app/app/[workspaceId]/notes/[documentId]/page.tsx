@@ -40,6 +40,12 @@ export default async function NotePage({ params }: NotePageProps) {
       documents={documents}
       activeDocument={activeDocument}
       userEmail={user.email ?? "Signed in"}
+      currentUser={{
+        id: user.id,
+        displayName:
+          user.user_metadata?.display_name || user.user_metadata?.full_name || null,
+        email: user.email ?? null,
+      }}
     />
   );
 }
