@@ -16,6 +16,18 @@ services:
       HOCUSPOCUS_PORT: ${HOCUSPOCUS_PORT:-1234}
     ports:
       - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((response)=>process.exit(response.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     restart: unless-stopped
 
   hocuspocus:
@@ -35,4 +47,16 @@ services:
       HOCUSPOCUS_PORT: ${HOCUSPOCUS_PORT:-1234}
     ports:
       - "1234:1234"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "const net=require('node:net');const port=Number(process.env.HOCUSPOCUS_PORT||1234);const socket=net.createConnection({host:'127.0.0.1',port},()=>{socket.end();process.exit(0);});socket.on('error',()=>process.exit(1));socket.setTimeout(5000,()=>{socket.destroy();process.exit(1);});",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped

@@ -31,6 +31,8 @@ Projects/
 - `docker-compose.yml` builds both services from the parent directory as the Docker context.
 - `web` exposes port `3000`.
 - `hocuspocus` exposes port `1234`.
+- `web` is considered healthy when `GET /api/health` returns `200`.
+- `hocuspocus` is considered healthy when the websocket TCP port accepts local connections.
 
 Run:
 

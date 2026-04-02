@@ -138,7 +138,7 @@ Status legend:
 - [ ] Configure production URLs for password reset, Google OAuth callbacks, magic-link callbacks, invites, and websocket connections.
 - [x] Create a production-ready `Dockerfile` for the Next.js app.
 - [x] Create `docker-compose.yml` for `web` and `hocuspocus`.
-- [ ] Add health checks for the web app and Hocuspocus service.
+- [x] Add health checks for the web app and Hocuspocus service.
 - [x] Add self-host environment examples and operator notes for external Supabase.
 - [ ] Verify hosted SaaS smoke flows for auth, note routes, uploads, and collaboration.
 - [ ] Verify `docker compose up` boots `web` and `hocuspocus` cleanly against an external Supabase project.
