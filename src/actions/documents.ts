@@ -14,6 +14,18 @@ import {
   reorderSiblingDocumentPositions,
   validateDocumentMove,
 } from "@/src/lib/document-tree";
+import {
+  archiveMockWorkspaceDocument,
+  createMockWorkspaceDocument,
+  getMockDocumentInWorkspace,
+  moveMockWorkspaceDocument,
+  placeMockWorkspaceDocument,
+  renameMockWorkspaceDocument,
+  reorderMockWorkspaceDocument,
+  updateMockWorkspaceDocumentCover,
+  updateMockWorkspaceDocumentIcon,
+} from "@/src/lib/e2e/mock-auth";
+import { getPublicEnv } from "@/src/lib/env";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
 function normalizeTitle(title: string) {
@@ -133,6 +145,12 @@ export async function bootstrapUser() {
 export async function createWorkspaceNote(workspaceId: string) {
   const user = await requireUser();
   await requireWorkspaceEditor(workspaceId, user.id);
+
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    const document = createMockWorkspaceDocument(workspaceId, user.id, null);
+    redirect(`/app/${workspaceId}/notes/${document.id}`);
+  }
+
   const supabase = await createServerSupabaseClient();
   const position = await getNextSiblingPosition(workspaceId, null);
 
@@ -169,6 +187,18 @@ export async function createWorkspaceNote(workspaceId: string) {
 export async function createChildNote(workspaceId: string, parentId: string) {
   const user = await requireUser();
   await requireWorkspaceEditor(workspaceId, user.id);
+
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    const parentDocument = getMockDocumentInWorkspace(user.id, workspaceId, parentId);
+
+    if (!parentDocument) {
+      throw new Error("Parent document not found.");
+    }
+
+    const document = createMockWorkspaceDocument(workspaceId, user.id, parentId);
+    redirect(`/app/${workspaceId}/notes/${document.id}`);
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data: parentDocument, error: parentError } = await supabase
     .from("documents")
@@ -220,7 +250,25 @@ export async function createChildNote(workspaceId: string, parentId: string) {
 export async function renameDocument(documentId: string, title: string) {
   const user = await requireUser();
   try {
-    await requireDocumentEditor(documentId, user.id);
+    const document = await requireDocumentEditor(documentId, user.id);
+
+    if (getPublicEnv().isE2EAuthMockEnabled) {
+      const renamedDocument = renameMockWorkspaceDocument(
+        documentId,
+        user.id,
+        normalizeTitle(title),
+      );
+
+      if (renamedDocument) {
+        revalidatePath(`/app/${renamedDocument.workspace_id}`);
+        revalidatePath(`/app/${renamedDocument.workspace_id}/notes/${documentId}`);
+      }
+
+      return {
+        error: renamedDocument ? null : "Document not found.",
+      };
+    }
+
     const supabase = await createServerSupabaseClient();
 
     const { error } = await supabase
@@ -236,6 +284,9 @@ export async function renameDocument(documentId: string, title: string) {
         error: error.message,
       };
     }
+
+    revalidatePath(`/app/${document.workspace_id}`);
+    revalidatePath(`/app/${document.workspace_id}/notes/${documentId}`);
   } catch (error) {
     return {
       error:
@@ -252,7 +303,25 @@ export async function updateDocumentIcon(documentId: string, icon: string) {
   const user = await requireUser();
 
   try {
-    await requireDocumentEditor(documentId, user.id);
+    const document = await requireDocumentEditor(documentId, user.id);
+
+    if (getPublicEnv().isE2EAuthMockEnabled) {
+      const updatedDocument = updateMockWorkspaceDocumentIcon(
+        documentId,
+        user.id,
+        normalizeIcon(icon),
+      );
+
+      if (updatedDocument) {
+        revalidatePath(`/app/${updatedDocument.workspace_id}`);
+        revalidatePath(`/app/${updatedDocument.workspace_id}/notes/${documentId}`);
+      }
+
+      return {
+        error: updatedDocument ? null : "Document not found.",
+      };
+    }
+
     const supabase = await createServerSupabaseClient();
     const { error } = await supabase
       .from("documents")
@@ -267,6 +336,9 @@ export async function updateDocumentIcon(documentId: string, icon: string) {
         error: error.message,
       };
     }
+
+    revalidatePath(`/app/${document.workspace_id}`);
+    revalidatePath(`/app/${document.workspace_id}/notes/${documentId}`);
   } catch (error) {
     return {
       error:
@@ -286,7 +358,25 @@ export async function updateDocumentCover(
   const user = await requireUser();
 
   try {
-    await requireDocumentEditor(documentId, user.id);
+    const document = await requireDocumentEditor(documentId, user.id);
+
+    if (getPublicEnv().isE2EAuthMockEnabled) {
+      const updatedDocument = updateMockWorkspaceDocumentCover(
+        documentId,
+        user.id,
+        normalizeCoverImagePath(coverImagePath),
+      );
+
+      if (updatedDocument) {
+        revalidatePath(`/app/${updatedDocument.workspace_id}`);
+        revalidatePath(`/app/${updatedDocument.workspace_id}/notes/${documentId}`);
+      }
+
+      return {
+        error: updatedDocument ? null : "Document not found.",
+      };
+    }
+
     const supabase = await createServerSupabaseClient();
     const { error } = await supabase
       .from("documents")
@@ -301,6 +391,9 @@ export async function updateDocumentCover(
         error: error.message,
       };
     }
+
+    revalidatePath(`/app/${document.workspace_id}`);
+    revalidatePath(`/app/${document.workspace_id}/notes/${documentId}`);
   } catch (error) {
     return {
       error:
@@ -321,6 +414,18 @@ export async function reorderSiblingNote(
 ) {
   const user = await requireUser();
   await requireDocumentEditor(documentId, user.id);
+
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    const workspaceId = reorderMockWorkspaceDocument(documentId, direction, user.id);
+
+    if (!workspaceId) {
+      throw new Error("Document not found.");
+    }
+
+    revalidatePath(`/app/${workspaceId}`);
+    revalidatePath(`/app/${workspaceId}/notes/${documentId}`);
+    return;
+  }
 
   const supabase = await createServerSupabaseClient();
   const { data: currentDocument, error: documentError } = await supabase
@@ -360,6 +465,19 @@ export async function moveDocument(
 ) {
   const user = await requireUser();
   await requireDocumentEditor(documentId, user.id);
+
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    const result = moveMockWorkspaceDocument(documentId, user.id, nextParentId);
+
+    if (result.workspaceId) {
+      revalidatePath(`/app/${result.workspaceId}`);
+      revalidatePath(`/app/${result.workspaceId}/notes/${documentId}`);
+    }
+
+    return {
+      error: result.error,
+    };
+  }
 
   const supabase = await createServerSupabaseClient();
   const { data: currentDocument, error: currentDocumentError } = await supabase
@@ -451,6 +569,24 @@ export async function placeDocument(
 ) {
   const user = await requireUser();
   await requireDocumentEditor(documentId, user.id);
+
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    const result = placeMockWorkspaceDocument(
+      documentId,
+      user.id,
+      targetParentId,
+      targetIndex,
+    );
+
+    if (result.workspaceId) {
+      revalidatePath(`/app/${result.workspaceId}`);
+      revalidatePath(`/app/${result.workspaceId}/notes/${documentId}`);
+    }
+
+    return {
+      error: result.error,
+    };
+  }
 
   const supabase = await createServerSupabaseClient();
   const { data: currentDocument, error: currentDocumentError } = await supabase
@@ -578,6 +714,20 @@ export async function archiveDocument(
   const user = await requireUser();
   await requireDocumentEditor(documentId, user.id);
 
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    const result = archiveMockWorkspaceDocument(documentId, user.id);
+
+    if (result.workspaceId) {
+      revalidatePath(`/app/${result.workspaceId}`);
+      revalidatePath(`/app/${result.workspaceId}/notes/${documentId}`);
+    }
+
+    return {
+      error: result.error,
+      redirectTo: result.redirectTo,
+    };
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data: currentDocument, error: currentDocumentError } = await supabase
     .from("documents")
@@ -644,4 +794,51 @@ export async function archiveDocument(
     error: null,
     redirectTo: `/app/${currentDocument.workspace_id}/notes/${redirectDocumentId}`,
   };
+}
+
+function readStringField(formData: FormData, key: string) {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+export async function submitRenameDocument(
+  documentId: string,
+  formData: FormData,
+) {
+  await renameDocument(documentId, readStringField(formData, "title"));
+}
+
+export async function submitDocumentIcon(
+  documentId: string,
+  formData: FormData,
+) {
+  await updateDocumentIcon(documentId, readStringField(formData, "icon"));
+}
+
+export async function submitDocumentCover(
+  documentId: string,
+  formData: FormData,
+) {
+  await updateDocumentCover(
+    documentId,
+    readStringField(formData, "coverImagePath"),
+  );
+}
+
+export async function submitMoveDocument(
+  documentId: string,
+  formData: FormData,
+) {
+  const parentId = readStringField(formData, "parentId").trim();
+  await moveDocument(documentId, parentId || null);
+}
+
+export async function submitArchiveDocument(
+  documentId: string,
+) {
+  const result = await archiveDocument(documentId);
+
+  if (result.redirectTo) {
+    redirect(result.redirectTo);
+  }
 }

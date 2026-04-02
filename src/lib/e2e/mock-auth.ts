@@ -12,6 +12,13 @@ import type {
   WorkspaceRole,
   WorkspaceRow,
 } from "@/src/types/database";
+import {
+  canArchiveDocumentSubtree,
+  collectDocumentSubtreeIds,
+  placeDocumentInSiblingOrder,
+  reorderSiblingDocumentPositions,
+  validateDocumentMove,
+} from "@/src/lib/document-tree";
 
 export const MEMORA_E2E_SESSION_COOKIE = "memora-e2e-session";
 
@@ -137,6 +144,24 @@ function getWorkspaceDocumentsFromState(state: MockAuthState, workspaceId: strin
   return state.documentsByWorkspaceId.get(workspaceId) ?? [];
 }
 
+function findMockDocumentLocation(documentId: string) {
+  const state = getMockAuthState();
+
+  for (const [workspaceId, documents] of state.documentsByWorkspaceId.entries()) {
+    const index = documents.findIndex((document) => document.id === documentId);
+
+    if (index >= 0) {
+      return {
+        workspaceId,
+        index,
+        document: documents[index]!,
+      };
+    }
+  }
+
+  return null;
+}
+
 function sortDocuments(documents: DocumentRow[]) {
   return [...documents].sort((left, right) => {
     if (left.position !== right.position) {
@@ -155,14 +180,16 @@ function createMockDocument(
   workspaceId: string,
   createdBy: string,
   title: string,
+  parentId: string | null = null,
+  position = 0,
 ): DocumentRow {
   const now = new Date().toISOString();
 
   return {
     id: randomUUID(),
     workspace_id: workspaceId,
-    parent_id: null,
-    position: 0,
+    parent_id: parentId,
+    position,
     title,
     icon: null,
     cover_image_path: null,
@@ -172,6 +199,34 @@ function createMockDocument(
     created_at: now,
     updated_at: now,
   };
+}
+
+function normalizeSiblingPositions(
+  state: MockAuthState,
+  workspaceId: string,
+  parentId: string | null,
+) {
+  const documents = getWorkspaceDocumentsFromState(state, workspaceId);
+  const siblings = sortDocuments(
+    documents.filter(
+      (document) => !document.archived_at && document.parent_id === parentId,
+    ),
+  );
+
+  siblings.forEach((sibling, index) => {
+    const location = documents.findIndex((document) => document.id === sibling.id);
+
+    if (location < 0) {
+      return;
+    }
+
+    documents[location] = {
+      ...documents[location]!,
+      position: index,
+    };
+  });
+
+  state.documentsByWorkspaceId.set(workspaceId, documents);
 }
 
 function createMockWorkspaceRecord(
@@ -415,6 +470,370 @@ export function createMockTeamWorkspace(user: User, name: string) {
   return {
     workspaceId: workspace.id,
     documentId: starterDocument.id,
+  };
+}
+
+export function createMockWorkspaceDocument(
+  workspaceId: string,
+  userId: string,
+  parentId: string | null,
+) {
+  const state = getMockAuthState();
+  const documents = getWorkspaceDocumentsFromState(state, workspaceId);
+  const nextPosition = documents.filter(
+    (document) =>
+      !document.archived_at && document.parent_id === parentId,
+  ).length;
+  const document = createMockDocument(
+    workspaceId,
+    userId,
+    "Untitled",
+    parentId,
+    nextPosition,
+  );
+
+  documents.push(document);
+  state.documentsByWorkspaceId.set(workspaceId, documents);
+
+  return document;
+}
+
+export function renameMockWorkspaceDocument(
+  documentId: string,
+  userId: string,
+  title: string,
+) {
+  const location = findMockDocumentLocation(documentId);
+
+  if (!location) {
+    return null;
+  }
+
+  const state = getMockAuthState();
+  const documents = getWorkspaceDocumentsFromState(state, location.workspaceId);
+  documents[location.index] = {
+    ...location.document,
+    title,
+    updated_by: userId,
+    updated_at: new Date().toISOString(),
+  };
+  state.documentsByWorkspaceId.set(location.workspaceId, documents);
+
+  return documents[location.index]!;
+}
+
+export function updateMockWorkspaceDocumentIcon(
+  documentId: string,
+  userId: string,
+  icon: string | null,
+) {
+  const location = findMockDocumentLocation(documentId);
+
+  if (!location) {
+    return null;
+  }
+
+  const state = getMockAuthState();
+  const documents = getWorkspaceDocumentsFromState(state, location.workspaceId);
+  documents[location.index] = {
+    ...location.document,
+    icon,
+    updated_by: userId,
+    updated_at: new Date().toISOString(),
+  };
+  state.documentsByWorkspaceId.set(location.workspaceId, documents);
+
+  return documents[location.index]!;
+}
+
+export function updateMockWorkspaceDocumentCover(
+  documentId: string,
+  userId: string,
+  coverImagePath: string | null,
+) {
+  const location = findMockDocumentLocation(documentId);
+
+  if (!location) {
+    return null;
+  }
+
+  const state = getMockAuthState();
+  const documents = getWorkspaceDocumentsFromState(state, location.workspaceId);
+  documents[location.index] = {
+    ...location.document,
+    cover_image_path: coverImagePath,
+    updated_by: userId,
+    updated_at: new Date().toISOString(),
+  };
+  state.documentsByWorkspaceId.set(location.workspaceId, documents);
+
+  return documents[location.index]!;
+}
+
+export function reorderMockWorkspaceDocument(
+  documentId: string,
+  direction: "up" | "down",
+  userId: string,
+) {
+  const location = findMockDocumentLocation(documentId);
+
+  if (!location || location.document.archived_at) {
+    return null;
+  }
+
+  const state = getMockAuthState();
+  const documents = getWorkspaceDocumentsFromState(state, location.workspaceId);
+  const siblings = sortDocuments(
+    documents.filter(
+      (document) =>
+        !document.archived_at &&
+        document.parent_id === location.document.parent_id,
+    ),
+  );
+  const reordered = reorderSiblingDocumentPositions(
+    siblings.map((sibling) => ({
+      id: sibling.id,
+      parent_id: sibling.parent_id,
+      position: sibling.position,
+      created_at: sibling.created_at,
+      updated_at: sibling.updated_at,
+    })),
+    documentId,
+    direction,
+  );
+  const now = new Date().toISOString();
+
+  for (const sibling of reordered) {
+    const siblingIndex = documents.findIndex((document) => document.id === sibling.id);
+
+    if (siblingIndex < 0) {
+      continue;
+    }
+
+    documents[siblingIndex] = {
+      ...documents[siblingIndex]!,
+      position: sibling.position,
+      updated_by: userId,
+      updated_at: now,
+    };
+  }
+
+  state.documentsByWorkspaceId.set(location.workspaceId, documents);
+
+  return location.workspaceId;
+}
+
+export function moveMockWorkspaceDocument(
+  documentId: string,
+  userId: string,
+  nextParentId: string | null,
+) {
+  const location = findMockDocumentLocation(documentId);
+
+  if (!location || location.document.archived_at) {
+    return {
+      error: "Document not found.",
+    };
+  }
+
+  if (nextParentId === documentId) {
+    return {
+      error: "A note cannot become its own parent.",
+    };
+  }
+
+  if (location.document.parent_id === nextParentId) {
+    return {
+      error: null,
+      workspaceId: location.workspaceId,
+    };
+  }
+
+  const state = getMockAuthState();
+  const documents = getWorkspaceDocumentsFromState(state, location.workspaceId);
+  const activeDocuments = documents.filter((document) => !document.archived_at);
+  const moveValidationError = validateDocumentMove(
+    activeDocuments.map((document) => ({
+      id: document.id,
+      parent_id: document.parent_id,
+    })),
+    documentId,
+    nextParentId,
+  );
+
+  if (moveValidationError) {
+    return {
+      error: moveValidationError,
+    };
+  }
+
+  const nextPosition = activeDocuments.filter(
+    (document) =>
+      document.id !== documentId && document.parent_id === nextParentId,
+  ).length;
+  const now = new Date().toISOString();
+  documents[location.index] = {
+    ...location.document,
+    parent_id: nextParentId,
+    position: nextPosition,
+    updated_by: userId,
+    updated_at: now,
+  };
+  state.documentsByWorkspaceId.set(location.workspaceId, documents);
+  normalizeSiblingPositions(state, location.workspaceId, location.document.parent_id);
+  normalizeSiblingPositions(state, location.workspaceId, nextParentId);
+
+  return {
+    error: null,
+    workspaceId: location.workspaceId,
+  };
+}
+
+export function placeMockWorkspaceDocument(
+  documentId: string,
+  userId: string,
+  targetParentId: string | null,
+  targetIndex: number,
+) {
+  const location = findMockDocumentLocation(documentId);
+
+  if (!location || location.document.archived_at) {
+    return {
+      error: "Document not found.",
+    };
+  }
+
+  const state = getMockAuthState();
+  const documents = getWorkspaceDocumentsFromState(state, location.workspaceId);
+  const activeDocuments = documents.filter((document) => !document.archived_at);
+  const moveValidationError = validateDocumentMove(
+    activeDocuments.map((document) => ({
+      id: document.id,
+      parent_id: document.parent_id,
+    })),
+    documentId,
+    targetParentId,
+  );
+
+  if (moveValidationError) {
+    return {
+      error: moveValidationError,
+    };
+  }
+
+  const sourceParentId = location.document.parent_id;
+  const now = new Date().toISOString();
+  documents[location.index] = {
+    ...location.document,
+    parent_id: targetParentId,
+    updated_by: userId,
+    updated_at: now,
+  };
+
+  const targetSiblings = sortDocuments(
+    documents.filter(
+      (document) =>
+        !document.archived_at && document.parent_id === targetParentId,
+    ),
+  );
+  const reordered = placeDocumentInSiblingOrder(
+    targetSiblings.map((sibling) => ({
+      id: sibling.id,
+      parent_id: sibling.parent_id,
+      position: sibling.position,
+      created_at: sibling.created_at,
+      updated_at: sibling.updated_at,
+    })),
+    documentId,
+    targetIndex,
+  );
+
+  for (const sibling of reordered) {
+    const siblingIndex = documents.findIndex((document) => document.id === sibling.id);
+
+    if (siblingIndex < 0) {
+      continue;
+    }
+
+    documents[siblingIndex] = {
+      ...documents[siblingIndex]!,
+      position: sibling.position,
+      parent_id: sibling.parent_id,
+      updated_by: userId,
+      updated_at: now,
+    };
+  }
+
+  state.documentsByWorkspaceId.set(location.workspaceId, documents);
+  normalizeSiblingPositions(state, location.workspaceId, sourceParentId);
+  normalizeSiblingPositions(state, location.workspaceId, targetParentId);
+
+  return {
+    error: null,
+    workspaceId: location.workspaceId,
+  };
+}
+
+export function archiveMockWorkspaceDocument(documentId: string, userId: string) {
+  const location = findMockDocumentLocation(documentId);
+
+  if (!location || location.document.archived_at) {
+    return {
+      error: "Document not found.",
+    };
+  }
+
+  const state = getMockAuthState();
+  const documents = getWorkspaceDocumentsFromState(state, location.workspaceId);
+  const activeDocuments = documents.filter((document) => !document.archived_at);
+  const idsToArchive = collectDocumentSubtreeIds(
+    activeDocuments.map((document) => ({
+      id: document.id,
+      parent_id: document.parent_id,
+    })),
+    documentId,
+  );
+
+  if (!canArchiveDocumentSubtree(activeDocuments.length, idsToArchive.size)) {
+    return {
+      error:
+        "Archive is blocked because the workspace must keep at least one active note.",
+    };
+  }
+
+  const archivedAt = new Date().toISOString();
+
+  for (let index = 0; index < documents.length; index += 1) {
+    if (!idsToArchive.has(documents[index]!.id)) {
+      continue;
+    }
+
+    documents[index] = {
+      ...documents[index]!,
+      archived_at: archivedAt,
+      updated_by: userId,
+      updated_at: archivedAt,
+    };
+  }
+
+  state.documentsByWorkspaceId.set(location.workspaceId, documents);
+  normalizeSiblingPositions(state, location.workspaceId, location.document.parent_id);
+
+  const redirectDocumentId = getMockWorkspaceLandingDocumentId(
+    userId,
+    location.workspaceId,
+  );
+
+  if (!redirectDocumentId) {
+    return {
+      error: "Unable to resolve the next active note after archiving.",
+    };
+  }
+
+  return {
+    error: null,
+    redirectTo: `/app/${location.workspaceId}/notes/${redirectDocumentId}`,
+    workspaceId: location.workspaceId,
   };
 }
 

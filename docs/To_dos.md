@@ -95,7 +95,7 @@ Status legend:
 - [x] Implement note cover metadata updates.
 - [x] Add empty, loading, and error states for tree and metadata mutations.
 - [x] Add Vitest coverage for move validation, reorder validation, and archive rules.
-- [ ] Add Playwright coverage for nested note creation, rename, reorder, move, archive, and authorization boundaries.
+- [x] Add Playwright coverage for nested note creation, rename, reorder, move, archive, and authorization boundaries.
 
 ## Phase 5: Blocksmith And Realtime Cutover
 
@@ -159,7 +159,7 @@ Status legend:
   Verification: Playwright auth flows plus Vitest bootstrap-idempotency coverage.
 - [x] A team workspace can be created and shared through invite links.
   Verification: Playwright invite acceptance flow plus Vitest invite-token validation and authz coverage.
-- [ ] Notes can be created, nested, reordered, moved, renamed, and archived within one workspace.
+- [x] Notes can be created, nested, reordered, moved, renamed, and archived within one workspace.
   Verification: Playwright tree CRUD flows plus Vitest move and reorder validation.
 - [ ] Blocksmith is mounted through public APIs only and uses the Memora adapter boundary.
   Verification: build success plus integration coverage for note route load and editor mount.
