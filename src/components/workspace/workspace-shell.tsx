@@ -218,7 +218,13 @@ export function WorkspaceShell({
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
-          {renderDocumentLinks(rootDocuments)}
+          {rootDocuments.length ? (
+            renderDocumentLinks(rootDocuments)
+          ) : (
+            <div className="rounded-2xl border border-dashed border-sidebar-border bg-sidebar-accent/40 px-4 py-5 text-sm text-muted-foreground">
+              No notes yet. Create your first top-level note to start the workspace tree.
+            </div>
+          )}
         </nav>
       </aside>
 
