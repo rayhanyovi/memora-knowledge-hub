@@ -14,6 +14,7 @@ export async function listWorkspaceDocuments(workspaceId: string) {
     .eq("workspace_id", workspaceId)
     .is("archived_at", null)
     .order("position", { ascending: true })
+    .order("created_at", { ascending: true })
     .order("updated_at", { ascending: false });
 
   if (error) {
@@ -32,6 +33,7 @@ export async function getWorkspaceLandingDocumentId(workspaceId: string) {
     .is("parent_id", null)
     .is("archived_at", null)
     .order("position", { ascending: true })
+    .order("created_at", { ascending: true })
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -46,6 +48,7 @@ export async function getWorkspaceLandingDocumentId(workspaceId: string) {
     .eq("workspace_id", workspaceId)
     .is("archived_at", null)
     .order("position", { ascending: true })
+    .order("created_at", { ascending: true })
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();

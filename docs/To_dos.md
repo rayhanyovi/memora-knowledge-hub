@@ -85,7 +85,7 @@ Status legend:
 - [x] Generalize note creation so it works for any workspace, not only the kickoff personal flow.
 - [x] Implement child-note creation under another note.
 - [x] Read and write `documents.position` in all document listing and mutation paths.
-- [ ] Add deterministic fallback ordering for rows that do not yet have a position value.
+- [x] Add deterministic fallback ordering for rows that do not yet have a position value.
 - [ ] Implement reorder Server Actions for sibling notes.
 - [ ] Implement drag-and-drop reorder UI in the sidebar.
 - [ ] Implement move flow across parents with circular ancestry protection.

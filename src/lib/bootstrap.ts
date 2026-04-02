@@ -89,6 +89,7 @@ export async function ensureUserBootstrap(user: User) {
     .is("parent_id", null)
     .is("archived_at", null)
     .order("position", { ascending: true })
+    .order("created_at", { ascending: true })
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
