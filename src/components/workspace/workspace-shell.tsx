@@ -1,0 +1,110 @@
+import Link from "next/link";
+import { FileText, LogOut, Plus } from "lucide-react";
+import type { PageReference } from "@blocksmith/editor";
+
+import { signOut } from "@/src/actions/auth";
+import { createWorkspaceNote } from "@/src/actions/documents";
+import { Button } from "@/src/components/ui/button";
+import { cn } from "@/src/lib/utils";
+import type { DocumentRow, WorkspaceRow } from "@/src/types/database";
+
+import { NoteEditor } from "./note-editor";
+
+interface WorkspaceShellProps {
+  workspace: WorkspaceRow;
+  documents: DocumentRow[];
+  activeDocument: DocumentRow;
+  userEmail: string;
+}
+
+export function WorkspaceShell({
+  workspace,
+  documents,
+  activeDocument,
+  userEmail,
+}: WorkspaceShellProps) {
+  const pageReferences: PageReference[] = documents.map((document) => ({
+    id: document.id,
+    title: document.title,
+    icon: document.icon ?? undefined,
+  }));
+
+  return (
+    <div className="flex min-h-screen bg-background text-foreground">
+      <aside className="flex w-80 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+        <div className="border-b border-sidebar-border px-5 py-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                Memora
+              </p>
+              <h1 className="text-xl font-semibold tracking-tight">
+                {workspace.name}
+              </h1>
+              <p className="text-sm text-muted-foreground">{userEmail}</p>
+            </div>
+            <form action={signOut}>
+              <Button variant="ghost" size="icon" type="submit" aria-label="Sign out">
+                <LogOut className="size-4" />
+              </Button>
+            </form>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between border-b border-sidebar-border px-5 py-4">
+          <div>
+            <p className="text-sm font-medium text-sidebar-foreground">Notes</p>
+            <p className="text-xs text-muted-foreground">
+              Root-level notes in this workspace
+            </p>
+          </div>
+          <form action={createWorkspaceNote.bind(null, workspace.id)}>
+            <Button size="icon" type="submit" aria-label="Create note">
+              <Plus className="size-4" />
+            </Button>
+          </form>
+        </div>
+
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
+          {documents.map((document) => {
+            const isActive = document.id === activeDocument.id;
+
+            return (
+              <Link
+                key={document.id}
+                href={`/app/${workspace.id}/notes/${document.id}`}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
+                  isActive
+                    ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                )}
+              >
+                <span className="flex size-8 items-center justify-center rounded-lg border border-border/70 bg-background/80">
+                  {document.icon ? (
+                    <span>{document.icon}</span>
+                  ) : (
+                    <FileText className="size-4" />
+                  )}
+                </span>
+                <span className="truncate font-medium">{document.title}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </aside>
+
+      <main className="flex min-w-0 flex-1 flex-col">
+        <NoteEditor
+          key={activeDocument.id}
+          workspaceName={workspace.name}
+          workspaceType={workspace.type}
+          workspaceId={workspace.id}
+          documentId={activeDocument.id}
+          title={activeDocument.title}
+          pageReferences={pageReferences}
+        />
+      </main>
+    </div>
+  );
+}

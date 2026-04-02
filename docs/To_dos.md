@@ -82,7 +82,7 @@ Status legend:
 - [x] Implement root-level document listing by `workspace_id` and `parent_id`.
 - [x] Implement root-level note creation for the kickoff personal workspace shell.
 - [x] Implement rename flow for note titles.
-- [ ] Generalize note creation so it works for any workspace, not only the kickoff personal flow.
+- [x] Generalize note creation so it works for any workspace, not only the kickoff personal flow.
 - [ ] Implement child-note creation under another note.
 - [ ] Read and write `documents.position` in all document listing and mutation paths.
 - [ ] Add deterministic fallback ordering for rows that do not yet have a position value.
