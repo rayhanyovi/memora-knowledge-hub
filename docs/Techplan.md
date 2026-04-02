@@ -287,6 +287,12 @@ Environment semantics:
 - `NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL` is the browser websocket endpoint
 - `HOCUSPOCUS_ALLOWED_ORIGINS` is enforced by the realtime server
 
+Fallback expectation:
+
+- missing required env must not crash the entire app shell
+- auth, bootstrap, editor, and asset routes should render explicit fallback states or return configuration errors when the required env set is incomplete
+- route protection should degrade safely to unauthenticated behavior when auth config is unavailable
+
 ## 5. Route And UI Surface
 
 ### Canonical App Route
@@ -618,6 +624,7 @@ Delete or archive:
 
 1. Prefer soft-delete via `archived_at` in v1 for safer recovery.
 2. Hidden notes are excluded from the default tree.
+3. Memora v1 currently ships an explicit no-restore policy in the product shell instead of a restore flow.
 
 ## 8.5 Title, Icon, And Cover
 
