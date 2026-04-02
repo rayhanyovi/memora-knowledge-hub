@@ -298,6 +298,7 @@ describe("ensureUserBootstrap", () => {
 
     expect(activeState.documents[0]).toMatchObject({
       workspace_id: firstResult.workspaceId,
+      position: 0,
       title: "Rayhan's First Note",
       created_by: user.id,
       updated_by: user.id,

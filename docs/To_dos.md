@@ -84,7 +84,7 @@ Status legend:
 - [x] Implement rename flow for note titles.
 - [x] Generalize note creation so it works for any workspace, not only the kickoff personal flow.
 - [x] Implement child-note creation under another note.
-- [ ] Read and write `documents.position` in all document listing and mutation paths.
+- [x] Read and write `documents.position` in all document listing and mutation paths.
 - [ ] Add deterministic fallback ordering for rows that do not yet have a position value.
 - [ ] Implement reorder Server Actions for sibling notes.
 - [ ] Implement drag-and-drop reorder UI in the sidebar.

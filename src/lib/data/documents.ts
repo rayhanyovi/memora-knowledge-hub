@@ -3,13 +3,14 @@ import "server-only";
 import type { DocumentRow } from "@/src/types/database";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
+const documentSelectFields =
+  "id, workspace_id, parent_id, position, title, icon, cover_image_path, created_by, updated_by, archived_at, created_at, updated_at";
+
 export async function listWorkspaceDocuments(workspaceId: string) {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("documents")
-    .select(
-      "id, workspace_id, parent_id, title, icon, cover_image_path, created_by, updated_by, archived_at, created_at, updated_at",
-    )
+    .select(documentSelectFields)
     .eq("workspace_id", workspaceId)
     .is("archived_at", null)
     .order("position", { ascending: true })
@@ -59,9 +60,7 @@ export async function getDocumentInWorkspace(
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("documents")
-    .select(
-      "id, workspace_id, parent_id, title, icon, cover_image_path, created_by, updated_by, archived_at, created_at, updated_at",
-    )
+    .select(documentSelectFields)
     .eq("workspace_id", workspaceId)
     .eq("id", documentId)
     .is("archived_at", null)
