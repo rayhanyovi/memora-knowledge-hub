@@ -7,6 +7,7 @@ import { getHocuspocusServerEnv } from "@/src/hocuspocus/env";
 
 const ENV_KEYS = [
   "NEXT_PUBLIC_MEMORA_MODE",
+  "NEXT_PUBLIC_MEMORA_E2E_AUTH_MOCK",
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
   "NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL",
@@ -74,6 +75,22 @@ describe("env fallback helpers", () => {
       isRealtimeConfigured: true,
       isAdminConfigured: true,
       isAppUrlConfigured: true,
+      missingKeys: [],
+    });
+  });
+
+  it("marks public env as configured when Next public values are present", () => {
+    process.env.NEXT_PUBLIC_MEMORA_MODE = "self_host";
+    process.env.NEXT_PUBLIC_MEMORA_E2E_AUTH_MOCK = "1";
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://memora.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
+    process.env.NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL = "ws://127.0.0.1:1234";
+
+    expect(getPublicEnv()).toMatchObject({
+      mode: "self_host",
+      isE2EAuthMockEnabled: true,
+      isSupabaseConfigured: true,
+      isRealtimeConfigured: true,
       missingKeys: [],
     });
   });
