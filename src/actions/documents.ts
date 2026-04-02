@@ -19,6 +19,11 @@ function normalizeIcon(icon: string) {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+function normalizeCoverImagePath(coverImagePath: string) {
+  const trimmed = coverImagePath.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 type ReorderDirection = "up" | "down";
 type DocumentOrderRow = {
   id: string;
@@ -258,6 +263,42 @@ export async function updateDocumentIcon(documentId: string, icon: string) {
     return {
       error:
         error instanceof Error ? error.message : "Unable to update the document icon.",
+    };
+  }
+
+  return {
+    error: null,
+  };
+}
+
+export async function updateDocumentCover(
+  documentId: string,
+  coverImagePath: string,
+) {
+  const user = await requireUser();
+
+  try {
+    await requireDocumentEditor(documentId, user.id);
+    const supabase = await createServerSupabaseClient();
+    const { error } = await supabase
+      .from("documents")
+      .update({
+        cover_image_path: normalizeCoverImagePath(coverImagePath),
+        updated_by: user.id,
+      })
+      .eq("id", documentId);
+
+    if (error) {
+      return {
+        error: error.message,
+      };
+    }
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "Unable to update the document cover.",
     };
   }
 

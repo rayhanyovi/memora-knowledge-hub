@@ -92,7 +92,7 @@ Status legend:
 - [x] Implement archive flow with `archived_at`.
 - [x] Implement restore flow or explicitly document a no-restore archived-note policy in the UI and actions.
 - [x] Implement note icon updates.
-- [ ] Implement note cover metadata updates.
+- [x] Implement note cover metadata updates.
 - [ ] Add empty, loading, and error states for tree and metadata mutations.
 - [ ] Add Vitest coverage for move validation, reorder validation, and archive rules.
 - [ ] Add Playwright coverage for nested note creation, rename, reorder, move, archive, and authorization boundaries.

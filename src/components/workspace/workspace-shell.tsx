@@ -231,6 +231,7 @@ export function WorkspaceShell({
           documentId={activeDocument.id}
           title={activeDocument.title}
           icon={activeDocument.icon}
+          coverImagePath={activeDocument.cover_image_path}
           parentId={activeDocument.parent_id}
           documents={documents}
           pageReferences={pageReferences}

@@ -8,6 +8,7 @@ import {
   archiveDocument,
   moveDocument,
   renameDocument,
+  updateDocumentCover,
   updateDocumentIcon,
 } from "@/src/actions/documents";
 import { Button } from "@/src/components/ui/button";
@@ -22,6 +23,7 @@ interface NoteEditorProps {
   documentId: string;
   title: string;
   icon: string | null;
+  coverImagePath: string | null;
   parentId: string | null;
   documents: Pick<DocumentRow, "id" | "title" | "parent_id">[];
   pageReferences: PageReference[];
@@ -34,6 +36,7 @@ export function NoteEditor({
   documentId,
   title,
   icon,
+  coverImagePath,
   parentId,
   documents,
   pageReferences,
@@ -41,6 +44,9 @@ export function NoteEditor({
   const router = useRouter();
   const [draftTitle, setDraftTitle] = useState(title);
   const [draftIcon, setDraftIcon] = useState(icon ?? "");
+  const [draftCoverImagePath, setDraftCoverImagePath] = useState(
+    coverImagePath ?? "",
+  );
   const [draftParentId, setDraftParentId] = useState(parentId ?? "");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
@@ -96,6 +102,31 @@ export function NoteEditor({
     });
   };
 
+  const commitCoverImagePath = () => {
+    const normalizedCoverImagePath = draftCoverImagePath.trim();
+
+    if (normalizedCoverImagePath === (coverImagePath ?? "")) {
+      setDraftCoverImagePath(normalizedCoverImagePath);
+      return;
+    }
+
+    startTransition(async () => {
+      const result = await updateDocumentCover(
+        documentId,
+        normalizedCoverImagePath,
+      );
+
+      if (result.error) {
+        setSaveError(result.error);
+        return;
+      }
+
+      setDraftCoverImagePath(normalizedCoverImagePath);
+      setSaveError(null);
+      router.refresh();
+    });
+  };
+
   const commitMove = () => {
     const normalizedParentId = draftParentId || null;
 
@@ -138,6 +169,12 @@ export function NoteEditor({
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="border-b border-border bg-background/95 px-6 py-5 backdrop-blur">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-2">
+          {draftCoverImagePath ? (
+            <div
+              className="h-32 w-full rounded-2xl border border-border bg-cover bg-center"
+              style={{ backgroundImage: `url(${draftCoverImagePath})` }}
+            />
+          ) : null}
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {workspaceType === "personal" ? "Personal Workspace" : "Team Workspace"}
           </p>
@@ -165,6 +202,28 @@ export function NoteEditor({
                 }}
                 placeholder=":)"
                 maxLength={8}
+                className="h-10"
+              />
+            </div>
+            <div className="min-w-[260px] flex-1 space-y-2">
+              <label
+                htmlFor="cover-image-path"
+                className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+              >
+                Cover image
+              </label>
+              <Input
+                id="cover-image-path"
+                value={draftCoverImagePath}
+                onChange={(event) => setDraftCoverImagePath(event.target.value)}
+                onBlur={commitCoverImagePath}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    commitCoverImagePath();
+                  }
+                }}
+                placeholder="https://..."
                 className="h-10"
               />
             </div>
