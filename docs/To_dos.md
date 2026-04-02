@@ -52,7 +52,7 @@ Status legend:
 - [x] Expand RLS to cover `workspace_invites`.
 - [x] Add Supabase Storage bucket setup for `workspace-assets`.
 - [x] Add storage policies for workspace-scoped asset reads and writes.
-- [ ] Verify the final schema still matches `docs/Techplan.md`, including route contracts and role assumptions.
+- [x] Verify the final schema still matches `docs/Techplan.md`, including route contracts and role assumptions.
 
 ## Phase 3: Workspaces And Membership
 
