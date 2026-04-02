@@ -41,6 +41,14 @@ export function buildWorkspaceAssetReadUrl(
   return `/api/workspaces/${workspaceId}/documents/${documentId}/assets?${query.toString()}`;
 }
 
+export function isWorkspaceAssetPathForDocument(
+  workspaceId: string,
+  documentId: string,
+  assetPath: string,
+) {
+  return assetPath.startsWith(`${workspaceId}/${documentId}/`);
+}
+
 export function validateImageUpload(file: { type: string; size: number }) {
   if (!allowedImageMimeTypes.has(file.type)) {
     throw new Error(

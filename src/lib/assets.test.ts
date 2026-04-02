@@ -2,6 +2,7 @@ import {
   MAX_IMAGE_UPLOAD_BYTES,
   buildWorkspaceAssetReadUrl,
   buildWorkspaceAssetPath,
+  isWorkspaceAssetPathForDocument,
   validateImageUpload,
 } from "@/src/lib/assets";
 
@@ -48,5 +49,23 @@ describe("asset helpers", () => {
     ).toBe(
       "/api/workspaces/workspace-1/documents/document-1/assets?path=workspace-1%2Fdocument-1%2Fasset.png",
     );
+  });
+
+  it("validates workspace-scoped asset paths against the owning document", () => {
+    expect(
+      isWorkspaceAssetPathForDocument(
+        "workspace-1",
+        "document-1",
+        "workspace-1/document-1/asset.png",
+      ),
+    ).toBe(true);
+
+    expect(
+      isWorkspaceAssetPathForDocument(
+        "workspace-1",
+        "document-1",
+        "workspace-1/document-2/asset.png",
+      ),
+    ).toBe(false);
   });
 });
