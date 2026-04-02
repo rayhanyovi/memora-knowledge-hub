@@ -2,7 +2,10 @@ import { Server } from "@hocuspocus/server";
 
 import { authenticateRealtimeConnection } from "@/src/hocuspocus/auth";
 import { getHocuspocusServerEnv } from "@/src/hocuspocus/env";
-import { loadDocumentFromDatabase } from "@/src/hocuspocus/persistence";
+import {
+  loadDocumentFromDatabase,
+  storeDocumentInDatabase,
+} from "@/src/hocuspocus/persistence";
 import { parseMemoraRoomName } from "@/src/hocuspocus/room-name";
 
 export function createMemoraHocuspocusServer() {
@@ -23,6 +26,12 @@ export function createMemoraHocuspocusServer() {
     },
     async onLoadDocument({ documentName }) {
       return loadDocumentFromDatabase(documentName);
+    },
+    async onStoreDocument({ context, document, documentName }) {
+      const userId =
+        context && typeof context.userId === "string" ? context.userId : null;
+
+      await storeDocumentInDatabase(documentName, document, userId);
     },
     extensions: [],
   });
