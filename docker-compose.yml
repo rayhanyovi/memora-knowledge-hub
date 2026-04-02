@@ -1,0 +1,38 @@
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: memora-knowledge-hub/Dockerfile
+    environment:
+      NEXT_PUBLIC_MEMORA_MODE: ${NEXT_PUBLIC_MEMORA_MODE:-self_host}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL: ${NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL:-ws://localhost:1234}
+      HOCUSPOCUS_ALLOWED_ORIGINS: ${HOCUSPOCUS_ALLOWED_ORIGINS:-http://localhost:3000}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      HOCUSPOCUS_HOST: ${HOCUSPOCUS_HOST:-0.0.0.0}
+      HOCUSPOCUS_PORT: ${HOCUSPOCUS_PORT:-1234}
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  hocuspocus:
+    build:
+      context: ..
+      dockerfile: memora-knowledge-hub/Dockerfile.hocuspocus
+    environment:
+      NEXT_PUBLIC_MEMORA_MODE: ${NEXT_PUBLIC_MEMORA_MODE:-self_host}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL: ${NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL:-ws://localhost:1234}
+      HOCUSPOCUS_ALLOWED_ORIGINS: ${HOCUSPOCUS_ALLOWED_ORIGINS:-http://localhost:3000}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      HOCUSPOCUS_HOST: ${HOCUSPOCUS_HOST:-0.0.0.0}
+      HOCUSPOCUS_PORT: ${HOCUSPOCUS_PORT:-1234}
+    ports:
+      - "1234:1234"
+    restart: unless-stopped

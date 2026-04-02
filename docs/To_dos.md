@@ -136,10 +136,10 @@ Status legend:
 - [ ] Prepare Vercel environment configuration for the Next.js app.
 - [ ] Add SaaS deployment documentation for the external Hocuspocus service.
 - [ ] Configure production URLs for password reset, Google OAuth callbacks, magic-link callbacks, invites, and websocket connections.
-- [ ] Create a production-ready `Dockerfile` for the Next.js app.
-- [ ] Create `docker-compose.yml` for `web` and `hocuspocus`.
+- [x] Create a production-ready `Dockerfile` for the Next.js app.
+- [x] Create `docker-compose.yml` for `web` and `hocuspocus`.
 - [ ] Add health checks for the web app and Hocuspocus service.
-- [ ] Add self-host environment examples and operator notes for external Supabase.
+- [x] Add self-host environment examples and operator notes for external Supabase.
 - [ ] Verify hosted SaaS smoke flows for auth, note routes, uploads, and collaboration.
 - [ ] Verify `docker compose up` boots `web` and `hocuspocus` cleanly against an external Supabase project.
 - [ ] Document the operational boundary that Vercel hosts the web app, not the websocket server.
