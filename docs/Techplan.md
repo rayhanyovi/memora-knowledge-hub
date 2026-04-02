@@ -493,8 +493,13 @@ Supabase Storage is used for uploaded assets.
 
 Recommended bucket strategy:
 
-- bucket: `workspace-assets`
+- bucket: `workspace-assets` as a private bucket
 - path pattern: `{workspaceId}/{documentId}/{uuid}-{filename}`
+
+Storage access rules:
+
+- reads are allowed only to workspace members whose workspace and document match the first two path segments
+- writes are allowed only to `owner`, `admin`, and `editor` roles for assets inside a document they can access
 
 The editor should store stable asset references, not raw files. In practice, the Memora upload adapter should return a durable reference backed by Supabase Storage, and the rendered editor resolves that reference consistently after reload.
 

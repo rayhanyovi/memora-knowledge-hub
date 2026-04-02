@@ -50,8 +50,8 @@ Status legend:
 - [x] Add `documents.position` to the schema for manual sidebar ordering.
 - [x] Add any supporting indexes needed for manual ordering and archived-note queries.
 - [x] Expand RLS to cover `workspace_invites`.
-- [ ] Add Supabase Storage bucket setup for `workspace-assets`.
-- [ ] Add storage policies for workspace-scoped asset reads and writes.
+- [x] Add Supabase Storage bucket setup for `workspace-assets`.
+- [x] Add storage policies for workspace-scoped asset reads and writes.
 - [ ] Verify the final schema still matches `docs/Techplan.md`, including route contracts and role assumptions.
 
 ## Phase 3: Workspaces And Membership
