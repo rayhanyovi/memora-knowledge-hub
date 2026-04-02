@@ -6,6 +6,41 @@
 - Hocuspocus must run as a separate Node service because Vercel does not host the websocket server for this architecture.
 - Supabase remains the source of truth for auth, relational data, storage, and Yjs persistence.
 
+### Vercel environment
+
+Use `.env.saas.example` as the source for Vercel project variables:
+
+- `NEXT_PUBLIC_MEMORA_MODE=saas`
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `SUPABASE_DB_URL`
+- `APP_URL`
+- `NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL`
+- `HOCUSPOCUS_ALLOWED_ORIGINS`
+- `HOCUSPOCUS_HOST`
+- `HOCUSPOCUS_PORT`
+
+`APP_URL` must be the public HTTPS URL served by Vercel, for example `https://app.memora.example`.
+
+### Production URLs and callbacks
+
+Memora currently derives its public URLs from `APP_URL` and the websocket URL from `NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL`.
+
+- Password reset emails send users to `https://your-app-domain/reset-password`.
+- Google OAuth redirects must allow `https://your-app-domain/auth/callback`.
+- Magic-link email confirmation also returns through `https://your-app-domain/auth/callback`.
+- Workspace invite links are issued as `https://your-app-domain/invite/<token>`.
+- Browser collaboration sessions connect to `wss://your-realtime-domain`.
+
+For Supabase Auth configuration, add the production app URL and callback paths to the redirect allow list. For Google OAuth, register the same `/auth/callback` URL with the provider and in Supabase.
+
+### Operational boundary
+
+- Vercel hosts the Next.js web app only.
+- Hocuspocus must run on a separate Node host or container platform and expose the websocket endpoint used by `NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL`.
+- `HOCUSPOCUS_ALLOWED_ORIGINS` should contain the Vercel app origin, or a comma-separated list if multiple production origins are allowed.
+
 ## Self Host
 
 Memora v1 self-host mode assumes:
