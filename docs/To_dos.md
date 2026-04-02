@@ -20,7 +20,7 @@ Status legend:
 - [x] Document the local Blocksmith rebuild and watch workflow for linked-package development.
 - [x] Add Vitest to the repo and create the `test:unit` script.
 - [x] Add Playwright to the repo and create the `test:e2e` script.
-- [ ] Add CI to run `lint`, `build`, `test:unit`, and `test:e2e`.
+- [x] Add CI to run `lint`, `build`, `test:unit`, and `test:e2e`.
 - [x] Add shared test env conventions for Supabase, Hocuspocus, and auth callback URLs.
 
 ## Phase 1: Auth And Session Infrastructure

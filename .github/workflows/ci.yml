@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_MEMORA_MODE: saas
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: test-service-role-key
+      NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL: ws://127.0.0.1:1234
+      HOCUSPOCUS_ALLOWED_ORIGINS: http://127.0.0.1:3000
+      APP_URL: http://127.0.0.1:3000
+      HOCUSPOCUS_HOST: 127.0.0.1
+      HOCUSPOCUS_PORT: 1234
+
+    steps:
+      - name: Checkout Memora
+        uses: actions/checkout@v4
+        with:
+          path: memora-knowledge-hub
+
+      - name: Checkout Blocksmith
+        uses: actions/checkout@v4
+        with:
+          repository: rayhanyovi/blocksmith
+          path: blocksmith
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            memora-knowledge-hub/package-lock.json
+            blocksmith/package-lock.json
+
+      - name: Install Blocksmith dependencies
+        working-directory: blocksmith
+        run: npm ci
+
+      - name: Build Blocksmith editor package
+        working-directory: blocksmith
+        run: npm run build:editor
+
+      - name: Install Memora dependencies
+        working-directory: memora-knowledge-hub
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: memora-knowledge-hub
+        run: npx playwright install --with-deps chromium
+
+      - name: Run lint
+        working-directory: memora-knowledge-hub
+        run: npm run lint
+
+      - name: Run build
+        working-directory: memora-knowledge-hub
+        run: npm run build
+
+      - name: Run unit tests
+        working-directory: memora-knowledge-hub
+        run: npm run test:unit
+
+      - name: Run end-to-end tests
+        working-directory: memora-knowledge-hub
+        run: npm run test:e2e
