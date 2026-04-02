@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "hocuspocus:dev": "tsx src/hocuspocus/main.ts",
+    "hocuspocus:start": "tsx src/hocuspocus/main.ts",
     "start": "next start",
     "lint": "eslint",
     "test:unit": "vitest run",
@@ -14,6 +16,7 @@
   },
   "dependencies": {
     "@blocksmith/editor": "file:../blocksmith/packages/editor",
+    "@hocuspocus/server": "^3.4.4",
     "@radix-ui/react-label": "^2.1.8",
     "@radix-ui/react-slot": "^1.2.4",
     "@supabase/ssr": "^0.10.0",
@@ -26,6 +29,7 @@
     "react-dom": "19.2.4",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.5.0",
+    "yjs": "^13.6.29",
     "zod": "^4.3.6"
   },
   "devDependencies": {
@@ -42,6 +46,7 @@
     "eslint-config-next": "16.2.2",
     "jsdom": "^29.0.1",
     "tailwindcss": "^4",
+    "tsx": "^4.20.6",
     "tw-animate-css": "^1.4.0",
     "typescript": "^5",
     "vitest": "^4.1.2"
