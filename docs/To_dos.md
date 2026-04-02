@@ -61,7 +61,7 @@ Status legend:
 - [x] Automatically create the owner membership for the personal workspace.
 - [x] Create a starter note and starter `document_bodies` row on first login.
 - [x] Redirect first-login users to `/app/[workspaceId]/notes/[documentId]`.
-- [ ] Add Vitest coverage to prove bootstrap is idempotent.
+- [x] Add Vitest coverage to prove bootstrap is idempotent.
 - [ ] Build the workspace switcher UI.
 - [ ] Implement team workspace creation flow.
 - [ ] Add the workspace settings route and shell.

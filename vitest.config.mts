@@ -1,9 +1,18 @@
+import { fileURLToPath } from "node:url";
+
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+
+const serverOnlyStubPath = fileURLToPath(
+  new URL("./test/server-only-stub.ts", import.meta.url),
+);
 
 export default defineConfig({
   plugins: [react()],
   resolve: {
+    alias: {
+      "server-only": serverOnlyStubPath,
+    },
     tsconfigPaths: true,
   },
   test: {
