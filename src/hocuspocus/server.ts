@@ -1,5 +1,6 @@
 import { Server } from "@hocuspocus/server";
 
+import { authenticateRealtimeConnection } from "@/src/hocuspocus/auth";
 import { getHocuspocusServerEnv } from "@/src/hocuspocus/env";
 import { parseMemoraRoomName } from "@/src/hocuspocus/room-name";
 
@@ -15,6 +16,9 @@ export function createMemoraHocuspocusServer() {
     quiet: process.env.NODE_ENV === "test",
     async onConnect({ documentName }) {
       parseMemoraRoomName(documentName);
+    },
+    async onAuthenticate({ documentName, token }) {
+      return authenticateRealtimeConnection(token, documentName);
     },
     extensions: [],
   });
