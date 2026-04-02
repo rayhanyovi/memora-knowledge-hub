@@ -121,10 +121,10 @@ Status legend:
 
 ## Phase 6: Assets
 
-- [ ] Create the `workspace-assets` bucket and lock the path pattern to `{workspaceId}/{documentId}/{uuid}-{filename}`.
+- [x] Create the `workspace-assets` bucket and lock the path pattern to `{workspaceId}/{documentId}/{uuid}-{filename}`.
 - [ ] Implement the Memora upload adapter contract for Blocksmith file and image blocks.
-- [ ] Add server-side MIME type validation.
-- [ ] Add server-side file-size validation.
+- [x] Add server-side MIME type validation.
+- [x] Add server-side file-size validation.
 - [ ] Return stable asset references that survive reload and note sharing.
 - [ ] Enforce workspace boundary checks on asset upload, read, and deletion paths.
 - [ ] Ensure uploaded assets render correctly after page reload.
