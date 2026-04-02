@@ -1,6 +1,7 @@
 import {
   canArchiveDocumentSubtree,
   collectDocumentSubtreeIds,
+  placeDocumentInSiblingOrder,
   reorderSiblingDocumentPositions,
   validateDocumentMove,
 } from "@/src/lib/document-tree";
@@ -47,6 +48,51 @@ describe("reorderSiblingDocumentPositions", () => {
     expect(
       reorderSiblingDocumentPositions(siblings, "a", "up").map((sibling) => sibling.id),
     ).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("placeDocumentInSiblingOrder", () => {
+  const siblings = [
+    {
+      id: "a",
+      parent_id: null,
+      position: 0,
+      created_at: "2026-04-01T00:00:00.000Z",
+      updated_at: "2026-04-01T00:00:00.000Z",
+    },
+    {
+      id: "b",
+      parent_id: null,
+      position: 1,
+      created_at: "2026-04-02T00:00:00.000Z",
+      updated_at: "2026-04-02T00:00:00.000Z",
+    },
+    {
+      id: "c",
+      parent_id: null,
+      position: 2,
+      created_at: "2026-04-03T00:00:00.000Z",
+      updated_at: "2026-04-03T00:00:00.000Z",
+    },
+  ];
+
+  it("places a note before the target index and normalizes positions", () => {
+    expect(
+      placeDocumentInSiblingOrder(siblings, "c", 0).map((sibling) => ({
+        id: sibling.id,
+        position: sibling.position,
+      })),
+    ).toEqual([
+      { id: "c", position: 0 },
+      { id: "a", position: 1 },
+      { id: "b", position: 2 },
+    ]);
+  });
+
+  it("can place a note at the end of the sibling list", () => {
+    expect(
+      placeDocumentInSiblingOrder(siblings, "a", 3).map((sibling) => sibling.id),
+    ).toEqual(["b", "c", "a"]);
   });
 });
 

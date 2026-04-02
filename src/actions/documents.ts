@@ -10,6 +10,7 @@ import { getWorkspaceLandingDocumentId } from "@/src/lib/data/documents";
 import {
   canArchiveDocumentSubtree,
   collectDocumentSubtreeIds,
+  placeDocumentInSiblingOrder,
   reorderSiblingDocumentPositions,
   validateDocumentMove,
 } from "@/src/lib/document-tree";
@@ -434,6 +435,134 @@ export async function moveDocument(
     await listSiblingDocuments(currentDocument.workspace_id, oldParentId),
     user.id,
   );
+
+  revalidatePath(`/app/${currentDocument.workspace_id}`);
+  revalidatePath(`/app/${currentDocument.workspace_id}/notes/${documentId}`);
+
+  return {
+    error: null,
+  };
+}
+
+export async function placeDocument(
+  documentId: string,
+  targetParentId: string | null,
+  targetIndex: number,
+) {
+  const user = await requireUser();
+  await requireDocumentEditor(documentId, user.id);
+
+  const supabase = await createServerSupabaseClient();
+  const { data: currentDocument, error: currentDocumentError } = await supabase
+    .from("documents")
+    .select("id, workspace_id, parent_id, position, created_at, updated_at")
+    .eq("id", documentId)
+    .is("archived_at", null)
+    .single();
+
+  if (currentDocumentError) {
+    return {
+      error: currentDocumentError.message,
+    };
+  }
+
+  const { data: workspaceDocuments, error: workspaceDocumentsError } = await supabase
+    .from("documents")
+    .select("id, parent_id")
+    .eq("workspace_id", currentDocument.workspace_id)
+    .is("archived_at", null);
+
+  if (workspaceDocumentsError) {
+    return {
+      error: workspaceDocumentsError.message,
+    };
+  }
+
+  const moveValidationError = validateDocumentMove(
+    workspaceDocuments,
+    documentId,
+    targetParentId,
+  );
+
+  if (moveValidationError) {
+    return {
+      error: moveValidationError,
+    };
+  }
+
+  if (currentDocument.parent_id === targetParentId) {
+    const currentSiblings = await listSiblingDocuments(
+      currentDocument.workspace_id,
+      currentDocument.parent_id,
+    );
+
+    await writeSiblingPositions(
+      placeDocumentInSiblingOrder(
+        currentSiblings.map((sibling) => ({
+          ...sibling,
+          parent_id: currentDocument.parent_id,
+        })),
+        documentId,
+        targetIndex,
+      ),
+      user.id,
+    );
+  } else {
+    const oldParentId = currentDocument.parent_id;
+    const oldSiblings = await listSiblingDocuments(
+      currentDocument.workspace_id,
+      oldParentId,
+    );
+    const normalizedOldSiblings = oldSiblings
+      .filter((sibling) => sibling.id !== documentId)
+      .map((sibling, index) => ({
+        ...sibling,
+        position: index,
+      }));
+
+    const targetSiblings = await listSiblingDocuments(
+      currentDocument.workspace_id,
+      targetParentId,
+    );
+    const movedDocument = {
+      id: currentDocument.id,
+      parent_id: targetParentId,
+      position: targetIndex,
+      created_at: currentDocument.created_at,
+      updated_at: currentDocument.updated_at,
+    };
+
+    const { error: parentUpdateError } = await supabase
+      .from("documents")
+      .update({
+        parent_id: targetParentId,
+        position: Math.max(0, Math.min(targetIndex, targetSiblings.length)),
+        updated_by: user.id,
+      })
+      .eq("id", documentId);
+
+    if (parentUpdateError) {
+      return {
+        error: parentUpdateError.message,
+      };
+    }
+
+    await writeSiblingPositions(normalizedOldSiblings, user.id);
+    await writeSiblingPositions(
+      placeDocumentInSiblingOrder(
+        [
+          ...targetSiblings.map((sibling) => ({
+            ...sibling,
+            parent_id: targetParentId,
+          })),
+          movedDocument,
+        ],
+        documentId,
+        targetIndex,
+      ),
+      user.id,
+    );
+  }
 
   revalidatePath(`/app/${currentDocument.workspace_id}`);
   revalidatePath(`/app/${currentDocument.workspace_id}/notes/${documentId}`);

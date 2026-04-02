@@ -1,13 +1,9 @@
 import Link from "next/link";
-import { ChevronDown, ChevronUp, FileText, LogOut, Plus, Settings } from "lucide-react";
+import { LogOut, Plus, Settings } from "lucide-react";
 import type { PageReference } from "@blocksmith/editor";
 
 import { signOut } from "@/src/actions/auth";
-import {
-  createChildNote,
-  createWorkspaceNote,
-  reorderSiblingNote,
-} from "@/src/actions/documents";
+import { createWorkspaceNote } from "@/src/actions/documents";
 import { Button } from "@/src/components/ui/button";
 import { cn } from "@/src/lib/utils";
 import type { DocumentRow, WorkspaceRow } from "@/src/types/database";
@@ -15,6 +11,7 @@ import type { WorkspaceNavigationItem } from "@/src/lib/data/workspaces";
 
 import { CreateWorkspaceForm } from "./create-workspace-form";
 import { NoteEditor } from "./note-editor";
+import { WorkspaceNoteTree } from "./workspace-note-tree";
 
 interface WorkspaceShellProps {
   workspace: WorkspaceRow;
@@ -24,10 +21,6 @@ interface WorkspaceShellProps {
   userEmail: string;
 }
 
-type TreeDocument = DocumentRow & {
-  children: TreeDocument[];
-};
-
 export function WorkspaceShell({
   workspace,
   workspaces,
@@ -35,105 +28,11 @@ export function WorkspaceShell({
   activeDocument,
   userEmail,
 }: WorkspaceShellProps) {
-  const documentsById = new Map<string, TreeDocument>(
-    documents.map((document) => [document.id, { ...document, children: [] }]),
-  );
-  const rootDocuments: TreeDocument[] = [];
-
-  for (const document of documents) {
-    const node = documentsById.get(document.id);
-
-    if (!node) {
-      continue;
-    }
-
-    if (document.parent_id) {
-      const parent = documentsById.get(document.parent_id);
-
-      if (parent) {
-        parent.children.push(node);
-        continue;
-      }
-    }
-
-    rootDocuments.push(node);
-  }
-
   const pageReferences: PageReference[] = documents.map((document) => ({
     id: document.id,
     title: document.title,
     icon: document.icon ?? undefined,
   }));
-
-  const renderDocumentLinks = (nodes: TreeDocument[], depth = 0) =>
-    nodes.map((document) => {
-      const isActive = document.id === activeDocument.id;
-
-      return (
-        <div key={document.id} className="space-y-1">
-          <div
-            className={cn(
-              "group flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors",
-              isActive ? "bg-sidebar-primary/10" : "hover:bg-sidebar-accent/70",
-            )}
-            style={{ paddingLeft: `${depth * 14 + 8}px` }}
-          >
-            <Link
-              href={`/app/${workspace.id}/notes/${document.id}`}
-              className={cn(
-                "flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition-colors",
-                isActive
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                  : "text-sidebar-foreground hover:text-sidebar-accent-foreground",
-              )}
-            >
-              <span className="flex size-8 items-center justify-center rounded-lg border border-border/70 bg-background/80">
-                {document.icon ? <span>{document.icon}</span> : <FileText className="size-4" />}
-              </span>
-              <span className="truncate font-medium">{document.title}</span>
-            </Link>
-
-            <div className="flex shrink-0 items-center gap-1 opacity-70 group-hover:opacity-100">
-              <form action={reorderSiblingNote.bind(null, document.id, "up")}>
-                <Button
-                  size="icon"
-                  type="submit"
-                  variant="ghost"
-                  aria-label={`Move ${document.title} up`}
-                  className="size-8"
-                >
-                  <ChevronUp className="size-4" />
-                </Button>
-              </form>
-              <form action={reorderSiblingNote.bind(null, document.id, "down")}>
-                <Button
-                  size="icon"
-                  type="submit"
-                  variant="ghost"
-                  aria-label={`Move ${document.title} down`}
-                  className="size-8"
-                >
-                  <ChevronDown className="size-4" />
-                </Button>
-              </form>
-              <form action={createChildNote.bind(null, workspace.id, document.id)}>
-                <Button
-                  size="icon"
-                  type="submit"
-                  variant="ghost"
-                  aria-label={`Create child note under ${document.title}`}
-                  className="size-8"
-                >
-                  <Plus className="size-4" />
-                </Button>
-              </form>
-            </div>
-          </div>
-
-          {document.children.length ? renderDocumentLinks(document.children, depth + 1) : null}
-        </div>
-      );
-    });
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -218,13 +117,11 @@ export function WorkspaceShell({
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
-          {rootDocuments.length ? (
-            renderDocumentLinks(rootDocuments)
-          ) : (
-            <div className="rounded-2xl border border-dashed border-sidebar-border bg-sidebar-accent/40 px-4 py-5 text-sm text-muted-foreground">
-              No notes yet. Create your first top-level note to start the workspace tree.
-            </div>
-          )}
+          <WorkspaceNoteTree
+            workspaceId={workspace.id}
+            documents={documents}
+            activeDocumentId={activeDocument.id}
+          />
         </nav>
       </aside>
 

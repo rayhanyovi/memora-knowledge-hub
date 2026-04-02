@@ -87,7 +87,7 @@ Status legend:
 - [x] Read and write `documents.position` in all document listing and mutation paths.
 - [x] Add deterministic fallback ordering for rows that do not yet have a position value.
 - [x] Implement reorder Server Actions for sibling notes.
-- [ ] Implement drag-and-drop reorder UI in the sidebar.
+- [x] Implement drag-and-drop reorder UI in the sidebar.
 - [x] Implement move flow across parents with circular ancestry protection.
 - [x] Implement archive flow with `archived_at`.
 - [x] Implement restore flow or explicitly document a no-restore archived-note policy in the UI and actions.

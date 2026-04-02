@@ -37,6 +37,37 @@ export function reorderSiblingDocumentPositions(
   }));
 }
 
+export function placeDocumentInSiblingOrder(
+  siblings: TreeDocumentOrderRow[],
+  documentId: string,
+  targetIndex: number,
+) {
+  const orderedSiblings = [...siblings];
+  const currentIndex = orderedSiblings.findIndex(
+    (sibling) => sibling.id === documentId,
+  );
+
+  if (currentIndex < 0) {
+    throw new Error("Document not found in sibling order.");
+  }
+
+  const [currentDocument] = orderedSiblings.splice(currentIndex, 1);
+  const boundedTargetIndex = Math.max(
+    0,
+    Math.min(
+      targetIndex - (currentIndex < targetIndex ? 1 : 0),
+      orderedSiblings.length,
+    ),
+  );
+
+  orderedSiblings.splice(boundedTargetIndex, 0, currentDocument);
+
+  return orderedSiblings.map((sibling, index) => ({
+    ...sibling,
+    position: index,
+  }));
+}
+
 export function validateDocumentMove(
   documents: Array<Pick<TreeDocumentOrderRow, "id" | "parent_id">>,
   documentId: string,
