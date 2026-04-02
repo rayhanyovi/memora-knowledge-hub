@@ -1,5 +1,6 @@
 import {
   MAX_IMAGE_UPLOAD_BYTES,
+  buildWorkspaceAssetReadUrl,
   buildWorkspaceAssetPath,
   validateImageUpload,
 } from "@/src/lib/assets";
@@ -35,5 +36,17 @@ describe("asset helpers", () => {
         size: MAX_IMAGE_UPLOAD_BYTES + 1,
       }),
     ).toThrow("Images must be 10 MB or smaller.");
+  });
+
+  it("builds stable read URLs for uploaded workspace assets", () => {
+    expect(
+      buildWorkspaceAssetReadUrl(
+        "workspace-1",
+        "document-1",
+        "workspace-1/document-1/asset.png",
+      ),
+    ).toBe(
+      "/api/workspaces/workspace-1/documents/document-1/assets?path=workspace-1%2Fdocument-1%2Fasset.png",
+    );
   });
 });

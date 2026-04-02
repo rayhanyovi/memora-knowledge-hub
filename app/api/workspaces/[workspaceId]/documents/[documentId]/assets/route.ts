@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 
 import {
   WORKSPACE_ASSETS_BUCKET,
+  buildWorkspaceAssetReadUrl,
   buildWorkspaceAssetPath,
   validateImageUpload,
 } from "@/src/lib/assets";
-import { requireDocumentEditor } from "@/src/lib/authz";
+import { requireDocumentEditor, requireDocumentRole } from "@/src/lib/authz";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
 interface AssetUploadRouteProps {
@@ -96,5 +97,76 @@ export async function POST(
   return NextResponse.json({
     bucket: WORKSPACE_ASSETS_BUCKET,
     path: assetPath,
+    src: buildWorkspaceAssetReadUrl(workspaceId, documentId, assetPath),
+  });
+}
+
+export async function GET(
+  request: Request,
+  { params }: AssetUploadRouteProps,
+) {
+  const { workspaceId, documentId } = await params;
+  const requestUrl = new URL(request.url);
+  const assetPath = requestUrl.searchParams.get("path");
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json(
+      { error: "Authentication is required." },
+      { status: 401 },
+    );
+  }
+
+  if (!assetPath || !assetPath.startsWith(`${workspaceId}/${documentId}/`)) {
+    return NextResponse.json(
+      { error: "Asset path is invalid for this document." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const document = await requireDocumentRole(
+      documentId,
+      user.id,
+      ["owner", "admin", "editor", "viewer"],
+    );
+
+    if (document.workspace_id !== workspaceId) {
+      return NextResponse.json(
+        { error: "Document does not belong to this workspace." },
+        { status: 404 },
+      );
+    }
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "You do not have access to this document.",
+      },
+      { status: 403 },
+    );
+  }
+
+  const { data, error } = await supabase.storage
+    .from(WORKSPACE_ASSETS_BUCKET)
+    .download(assetPath);
+
+  if (error) {
+    return NextResponse.json(
+      { error: error.message },
+      { status: 404 },
+    );
+  }
+
+  return new Response(data, {
+    headers: {
+      "Cache-Control": "private, max-age=3600",
+      "Content-Type": data.type || "application/octet-stream",
+    },
   });
 }

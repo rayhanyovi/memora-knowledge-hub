@@ -18,6 +18,7 @@ import {
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { createMemoraRealtimePersistenceAdapter } from "@/src/lib/blocksmith/persistence";
+import { createMemoraFileUploadAdapter } from "@/src/lib/blocksmith/uploads";
 import type { DocumentRow } from "@/src/types/database";
 
 interface NoteEditorProps {
@@ -61,6 +62,10 @@ export function NoteEditor({
   const persistence = useMemo(
     () => createMemoraRealtimePersistenceAdapter(workspaceId),
     [workspaceId],
+  );
+  const fileUploadAdapter = useMemo(
+    () => createMemoraFileUploadAdapter(workspaceId, documentId),
+    [documentId, workspaceId],
   );
   const moveTargets = documents.filter((document) => document.id !== documentId);
 
@@ -299,6 +304,7 @@ export function NoteEditor({
             pageReferences={pageReferences}
             persistence={persistence}
             collaborationUser={collaborationUser}
+            fileUploadAdapter={fileUploadAdapter}
             onNavigateToPage={(pageId) => {
               router.push(`/app/${workspaceId}/notes/${pageId}`);
             }}

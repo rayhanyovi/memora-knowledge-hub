@@ -29,6 +29,18 @@ export function buildWorkspaceAssetPath(
   return `${workspaceId}/${documentId}/${randomUUID()}-${sanitizeFileName(fileName)}`;
 }
 
+export function buildWorkspaceAssetReadUrl(
+  workspaceId: string,
+  documentId: string,
+  assetPath: string,
+) {
+  const query = new URLSearchParams({
+    path: assetPath,
+  });
+
+  return `/api/workspaces/${workspaceId}/documents/${documentId}/assets?${query.toString()}`;
+}
+
 export function validateImageUpload(file: { type: string; size: number }) {
   if (!allowedImageMimeTypes.has(file.type)) {
     throw new Error(
