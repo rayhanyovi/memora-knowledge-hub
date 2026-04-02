@@ -3,11 +3,23 @@ import { createHocuspocusPersistenceAdapter } from "@blocksmith/editor";
 import { getPublicEnv } from "@/src/lib/env";
 import { createBrowserSupabaseClient } from "@/src/lib/supabase/browser";
 
-export function createMemoraRealtimePersistenceAdapter(workspaceId: string) {
-  const env = getPublicEnv();
-  const supabase = createBrowserSupabaseClient();
+type MemoraRealtimePersistenceDependencies = {
+  createPersistenceAdapter?: typeof createHocuspocusPersistenceAdapter;
+  createSupabaseClient?: typeof createBrowserSupabaseClient;
+  env?: ReturnType<typeof getPublicEnv>;
+};
 
-  return createHocuspocusPersistenceAdapter({
+export function createMemoraRealtimePersistenceAdapter(
+  workspaceId: string,
+  dependencies: MemoraRealtimePersistenceDependencies = {},
+) {
+  const env = dependencies.env ?? getPublicEnv();
+  const supabase =
+    dependencies.createSupabaseClient?.() ?? createBrowserSupabaseClient();
+  const createPersistenceAdapter =
+    dependencies.createPersistenceAdapter ?? createHocuspocusPersistenceAdapter;
+
+  return createPersistenceAdapter({
     url: env.hocuspocusUrl,
     keyPrefix: `memora-${workspaceId}-document`,
     documentNamePrefix: `workspace/${workspaceId}/document/`,
