@@ -415,6 +415,10 @@ Constraints:
 
 - unique `(workspace_id, user_id)`
 
+Recommended indexes:
+
+- `(user_id, workspace_id, role)` for workspace switcher lookups and shared-workspace profile checks
+
 ### `workspace_invites`
 
 Purpose: invite-driven team access.
@@ -436,6 +440,12 @@ Rules:
 - invite links are one-time use
 - raw tokens are never stored
 - accepting an invite creates a `workspace_members` row
+
+Recommended indexes:
+
+- unique `(token_hash)`
+- `(workspace_id, email)` where `accepted_at is null`
+- `(workspace_id, created_at desc)` where `accepted_at is null`
 
 ### `documents`
 
@@ -466,6 +476,7 @@ Rules:
 
 Recommended indexes:
 
+- `(workspace_id, archived_at, position asc, created_at asc, updated_at desc)` for full workspace tree hydration
 - `(workspace_id, parent_id, archived_at, position asc, updated_at desc)`
 - `(workspace_id, archived_at, updated_at desc)`
 
