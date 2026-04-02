@@ -10,13 +10,18 @@ import {
   CardTitle,
 } from "@/src/components/ui/card";
 import type { WorkspaceRow } from "@/src/types/database";
+import type { WorkspaceMemberListItem } from "@/src/lib/data/workspaces";
 
 interface WorkspaceSettingsShellProps {
   workspace: WorkspaceRow;
+  members: WorkspaceMemberListItem[];
+  currentUserId: string;
 }
 
 export function WorkspaceSettingsShell({
   workspace,
+  members,
+  currentUserId,
 }: WorkspaceSettingsShellProps) {
   return (
     <main className="min-h-screen bg-background px-6 py-8 text-foreground sm:px-8">
@@ -70,6 +75,47 @@ export function WorkspaceSettingsShell({
                 {workspace.id}
               </p>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-xl">Members</CardTitle>
+            <CardDescription>
+              Current workspace access and role assignments.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {members.map((member) => {
+              const label = member.displayName || member.email;
+              const joinedAt = new Intl.DateTimeFormat("en-US", {
+                dateStyle: "medium",
+              }).format(new Date(member.joinedAt));
+
+              return (
+                <div
+                  key={member.userId}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/40 p-4"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">
+                      {label}
+                      {member.userId === currentUserId ? " (You)" : ""}
+                    </p>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {member.email}
+                    </p>
+                  </div>
+
+                  <div className="text-right">
+                    <p className="text-sm font-medium capitalize">{member.role}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Joined {joinedAt}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
       </div>

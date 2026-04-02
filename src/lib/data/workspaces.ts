@@ -14,6 +14,15 @@ export interface WorkspaceNavigationItem {
   role: WorkspaceRole;
 }
 
+export interface WorkspaceMemberListItem {
+  userId: string;
+  email: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  role: WorkspaceRole;
+  joinedAt: string;
+}
+
 export async function getWorkspaceForUser(workspaceId: string) {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
@@ -83,5 +92,61 @@ export async function listUserWorkspaces(userId: string) {
       }
 
       return left.name.localeCompare(right.name);
+    });
+}
+
+export async function listWorkspaceMembers(workspaceId: string) {
+  const supabase = await createServerSupabaseClient();
+  const { data: memberships, error: membershipError } = await supabase
+    .from("workspace_members")
+    .select("user_id, role, joined_at")
+    .eq("workspace_id", workspaceId);
+
+  if (membershipError || !memberships?.length) {
+    return [] as WorkspaceMemberListItem[];
+  }
+
+  const profileIds = memberships.map((membership) => membership.user_id);
+  const { data: profiles, error: profileError } = await supabase
+    .from("profiles")
+    .select("id, email, display_name, avatar_url")
+    .in("id", profileIds);
+
+  if (profileError || !profiles?.length) {
+    return [] as WorkspaceMemberListItem[];
+  }
+
+  const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
+  const roleOrder: Record<WorkspaceRole, number> = {
+    owner: 0,
+    admin: 1,
+    editor: 2,
+    viewer: 3,
+  };
+
+  return memberships
+    .map((membership) => {
+      const profile = profileById.get(membership.user_id);
+
+      if (!profile) {
+        return null;
+      }
+
+      return {
+        userId: profile.id,
+        email: profile.email,
+        displayName: profile.display_name,
+        avatarUrl: profile.avatar_url,
+        role: membership.role,
+        joinedAt: membership.joined_at,
+      };
+    })
+    .filter((member): member is WorkspaceMemberListItem => member !== null)
+    .sort((left, right) => {
+      if (left.role !== right.role) {
+        return roleOrder[left.role] - roleOrder[right.role];
+      }
+
+      return left.email.localeCompare(right.email);
     });
 }
