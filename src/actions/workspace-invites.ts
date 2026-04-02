@@ -3,17 +3,24 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireUser } from "@/src/lib/auth";
 import { requireWorkspaceRole } from "@/src/lib/authz";
 import { getServerEnv } from "@/src/lib/env";
+import { getWorkspaceInviteByToken, isInviteExpired } from "@/src/lib/invites";
+import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
 export interface WorkspaceInviteActionState {
   error?: string;
   success?: string;
   inviteUrl?: string;
+}
+
+export interface AcceptWorkspaceInviteActionState {
+  error?: string;
 }
 
 const inviteSchema = z.object({
@@ -176,4 +183,82 @@ export async function createWorkspaceInvite(
           : "Unable to create a workspace invite.",
     };
   }
+}
+
+export async function acceptWorkspaceInvite(
+  token: string,
+  prevState: AcceptWorkspaceInviteActionState,
+): Promise<AcceptWorkspaceInviteActionState> {
+  void prevState;
+  const user = await requireUser();
+  const invite = await getWorkspaceInviteByToken(token);
+
+  if (!invite) {
+    return {
+      error: "This invite link is no longer available.",
+    };
+  }
+
+  if (invite.acceptedAt) {
+    return {
+      error: "This invite link has already been used.",
+    };
+  }
+
+  if (isInviteExpired(invite.expiresAt)) {
+    return {
+      error: "This invite link has expired.",
+    };
+  }
+
+  if (!user.email || user.email.toLowerCase() !== invite.email.toLowerCase()) {
+    return {
+      error: `Sign in as ${invite.email} to accept this invite.`,
+    };
+  }
+
+  const admin = createAdminSupabaseClient();
+  const { data: existingMembership, error: membershipError } = await admin
+    .from("workspace_members")
+    .select("id")
+    .eq("workspace_id", invite.workspaceId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (membershipError) {
+    return {
+      error: membershipError.message,
+    };
+  }
+
+  if (!existingMembership) {
+    const { error: insertError } = await admin.from("workspace_members").insert({
+      workspace_id: invite.workspaceId,
+      user_id: user.id,
+      role: invite.role,
+    });
+
+    if (insertError) {
+      return {
+        error: insertError.message,
+      };
+    }
+  }
+
+  const { error: inviteUpdateError } = await admin
+    .from("workspace_invites")
+    .update({
+      accepted_at: new Date().toISOString(),
+    })
+    .eq("id", invite.id);
+
+  if (inviteUpdateError) {
+    return {
+      error: inviteUpdateError.message,
+    };
+  }
+
+  revalidatePath(`/app/${invite.workspaceId}/settings`);
+  revalidatePath(`/app/${invite.workspaceId}`);
+  redirect(`/app/${invite.workspaceId}`);
 }
