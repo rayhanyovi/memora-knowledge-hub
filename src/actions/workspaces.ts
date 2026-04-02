@@ -98,5 +98,5 @@ export async function createTeamWorkspace(
     };
   }
 
-  redirect(`/app/${workspace.id}/notes/${document.id}`);
+  redirect(`/app/${workspace.id}`);
 }

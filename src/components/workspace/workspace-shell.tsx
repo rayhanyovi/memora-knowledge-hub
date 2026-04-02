@@ -7,12 +7,14 @@ import { createWorkspaceNote } from "@/src/actions/documents";
 import { Button } from "@/src/components/ui/button";
 import { cn } from "@/src/lib/utils";
 import type { DocumentRow, WorkspaceRow } from "@/src/types/database";
+import type { WorkspaceNavigationItem } from "@/src/lib/data/workspaces";
 
 import { CreateWorkspaceForm } from "./create-workspace-form";
 import { NoteEditor } from "./note-editor";
 
 interface WorkspaceShellProps {
   workspace: WorkspaceRow;
+  workspaces: WorkspaceNavigationItem[];
   documents: DocumentRow[];
   activeDocument: DocumentRow;
   userEmail: string;
@@ -20,6 +22,7 @@ interface WorkspaceShellProps {
 
 export function WorkspaceShell({
   workspace,
+  workspaces,
   documents,
   activeDocument,
   userEmail,
@@ -53,6 +56,43 @@ export function WorkspaceShell({
         </div>
 
         <CreateWorkspaceForm />
+
+        <div className="border-b border-sidebar-border px-5 py-4">
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-sidebar-foreground">
+              Workspaces
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Switch between personal and team spaces.
+            </p>
+          </div>
+        </div>
+
+        <nav className="space-y-1 border-b border-sidebar-border px-3 py-3">
+          {workspaces.map((item) => {
+            const isActive = item.id === workspace.id;
+
+            return (
+              <Link
+                key={item.id}
+                href={`/app/${item.id}`}
+                className={cn(
+                  "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors",
+                  isActive
+                    ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                )}
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{item.name}</span>
+                  <span className="block text-xs opacity-80">
+                    {item.type === "personal" ? "Personal" : "Team"} · {item.role}
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
 
         <div className="flex items-center justify-between border-b border-sidebar-border px-5 py-4">
           <div>

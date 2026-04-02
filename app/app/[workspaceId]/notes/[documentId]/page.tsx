@@ -6,7 +6,10 @@ import {
   getDocumentInWorkspace,
   listWorkspaceRootDocuments,
 } from "@/src/lib/data/documents";
-import { getWorkspaceForUser } from "@/src/lib/data/workspaces";
+import {
+  getWorkspaceForUser,
+  listUserWorkspaces,
+} from "@/src/lib/data/workspaces";
 
 interface NotePageProps {
   params: Promise<{
@@ -19,10 +22,11 @@ export default async function NotePage({ params }: NotePageProps) {
   const user = await requireUser();
   const { workspaceId, documentId } = await params;
 
-  const [workspace, documents, activeDocument] = await Promise.all([
+  const [workspace, documents, activeDocument, workspaces] = await Promise.all([
     getWorkspaceForUser(workspaceId),
     listWorkspaceRootDocuments(workspaceId),
     getDocumentInWorkspace(workspaceId, documentId),
+    listUserWorkspaces(user.id),
   ]);
 
   if (!workspace || !activeDocument) {
@@ -32,6 +36,7 @@ export default async function NotePage({ params }: NotePageProps) {
   return (
     <WorkspaceShell
       workspace={workspace}
+      workspaces={workspaces}
       documents={documents}
       activeDocument={activeDocument}
       userEmail={user.email ?? "Signed in"}
