@@ -1,11 +1,20 @@
 import "server-only";
 
 import type { WorkspaceRole } from "@/src/types/database";
+import { getPublicEnv } from "@/src/lib/env";
+import {
+  getMockDocumentForUser,
+  getMockWorkspaceMembership,
+} from "@/src/lib/e2e/mock-auth";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
 const editorRoles: WorkspaceRole[] = ["owner", "admin", "editor"];
 
 export async function getWorkspaceMembership(workspaceId: string, userId: string) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    return getMockWorkspaceMembership(workspaceId, userId);
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("workspace_members")
@@ -51,6 +60,22 @@ export async function requireDocumentRole(
   userId: string,
   allowedRoles: WorkspaceRole[],
 ) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    const document = getMockDocumentForUser(userId, documentId);
+
+    if (!document) {
+      throw new Error("Document not found.");
+    }
+
+    await requireWorkspaceRole(document.workspace_id, userId, allowedRoles);
+
+    return {
+      id: document.id,
+      workspace_id: document.workspace_id,
+    };
+
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data: document, error } = await supabase
     .from("documents")

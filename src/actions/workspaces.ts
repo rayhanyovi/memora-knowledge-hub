@@ -9,6 +9,7 @@ import {
   getServerEnv,
   SERVER_ADMIN_ENV_KEYS,
 } from "@/src/lib/env";
+import { createMockTeamWorkspace } from "@/src/lib/e2e/mock-auth";
 import { logMemoraEvent } from "@/src/lib/logger";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 
@@ -33,6 +34,32 @@ export async function createTeamWorkspace(
   formData: FormData,
 ): Promise<WorkspaceActionState> {
   const env = getServerEnv();
+  const parsed = createWorkspaceSchema.safeParse({
+    name: formData.get("name"),
+  });
+
+  if (!parsed.success) {
+    logMemoraEvent("workspace", "warn", "workspace.create.validation_failed", {
+      reason: parsed.error.issues[0]?.message ?? "Invalid form submission.",
+    });
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
+    };
+  }
+
+  const user = await requireUser();
+
+  if (env.isE2EAuthMockEnabled) {
+    const result = createMockTeamWorkspace(user, parsed.data.name);
+
+    logMemoraEvent("workspace", "info", "workspace.create.succeeded", {
+      userId: user.id,
+      workspaceId: result.workspaceId,
+      documentId: result.documentId,
+      mockMode: true,
+    });
+    redirect(`/app/${result.workspaceId}`);
+  }
 
   if (!env.isAdminConfigured) {
     return {
@@ -44,20 +71,6 @@ export async function createTeamWorkspace(
           ),
         ),
       ),
-    };
-  }
-
-  const user = await requireUser();
-  const parsed = createWorkspaceSchema.safeParse({
-    name: formData.get("name"),
-  });
-
-  if (!parsed.success) {
-    logMemoraEvent("workspace", "warn", "workspace.create.validation_failed", {
-      reason: parsed.error.issues[0]?.message ?? "Invalid form submission.",
-    });
-    return {
-      error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
     };
   }
 

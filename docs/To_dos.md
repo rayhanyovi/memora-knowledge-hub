@@ -72,7 +72,7 @@ Status legend:
 - [x] Enforce invite expiry, one-time consumption, and duplicate-membership handling.
 - [x] Extract shared authz helpers for `owner`, `admin`, `editor`, and `viewer` checks across Server Actions and realtime.
 - [x] Add Vitest coverage for role restrictions, invite validation, and membership edge cases.
-- [ ] Add Playwright coverage for team workspace creation, workspace switching, invite acceptance, and non-member redirects.
+- [x] Add Playwright coverage for team workspace creation, workspace switching, invite acceptance, and non-member redirects.
 
 ## Phase 4: Documents And Tree
 
@@ -157,7 +157,7 @@ Status legend:
 
 - [x] A new user can sign up or sign in through password, Google, or magic link and receive a personal workspace automatically.
   Verification: Playwright auth flows plus Vitest bootstrap-idempotency coverage.
-- [ ] A team workspace can be created and shared through invite links.
+- [x] A team workspace can be created and shared through invite links.
   Verification: Playwright invite acceptance flow plus Vitest invite-token validation and authz coverage.
 - [ ] Notes can be created, nested, reordered, moved, renamed, and archived within one workspace.
   Verification: Playwright tree CRUD flows plus Vitest move and reorder validation.

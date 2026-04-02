@@ -9,6 +9,14 @@ import { z } from "zod";
 import { requireUser } from "@/src/lib/auth";
 import { requireWorkspaceRole } from "@/src/lib/authz";
 import {
+  addMockWorkspaceMembership,
+  consumeMockWorkspaceInvite,
+  createMockWorkspaceInvite,
+  getMockUserByEmail,
+  getMockWorkspaceMembership,
+  getMockWorkspaceForUser,
+} from "@/src/lib/e2e/mock-auth";
+import {
   formatMissingEnvMessage,
   getServerEnv,
   SERVER_ADMIN_ENV_KEYS,
@@ -60,21 +68,6 @@ export async function createWorkspaceInvite(
   formData: FormData,
 ): Promise<WorkspaceInviteActionState> {
   const env = getServerEnv();
-
-  if (!env.isAdminConfigured) {
-    return {
-      error: formatMissingEnvMessage(
-        "Workspace invites",
-        env.missingKeys.filter((key) =>
-          SERVER_ADMIN_ENV_KEYS.includes(
-            key as (typeof SERVER_ADMIN_ENV_KEYS)[number],
-          ),
-        ),
-      ),
-    };
-  }
-
-  const user = await requireUser();
   const parsed = inviteSchema.safeParse({
     email: formData.get("email"),
     role: formData.get("role"),
@@ -87,6 +80,71 @@ export async function createWorkspaceInvite(
     });
     return {
       error: parsed.error.issues[0]?.message ?? "Invalid invite submission.",
+    };
+  }
+
+  const user = await requireUser();
+
+  if (env.isE2EAuthMockEnabled) {
+    try {
+      await requireWorkspaceRole(workspaceId, user.id, ["owner", "admin"]);
+
+      const workspace = getMockWorkspaceForUser(user.id, workspaceId);
+
+      if (!workspace) {
+        return {
+          error: "Workspace not found.",
+        };
+      }
+
+      const normalizedEmail = parsed.data.email.toLowerCase();
+      const existingProfile = getMockUserByEmail(normalizedEmail);
+      const hasExistingMembership = existingProfile
+        ? !!getMockWorkspaceMembership(workspaceId, existingProfile.id)
+        : false;
+      const inviteCreationError = getWorkspaceInviteCreationError({
+        workspaceType: workspace.type,
+        existingMembership: hasExistingMembership,
+      });
+
+      if (inviteCreationError) {
+        return {
+          error: inviteCreationError,
+        };
+      }
+
+      const { inviteUrl } = createMockWorkspaceInvite({
+        workspaceId,
+        invitedBy: user.id,
+        email: normalizedEmail,
+        role: parsed.data.role,
+        appUrl: env.appUrl,
+      });
+
+      return {
+        success: `Invite ready for ${normalizedEmail}.`,
+        inviteUrl,
+      };
+    } catch (error) {
+      return {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Unable to create a workspace invite.",
+      };
+    }
+  }
+
+  if (!env.isAdminConfigured) {
+    return {
+      error: formatMissingEnvMessage(
+        "Workspace invites",
+        env.missingKeys.filter((key) =>
+          SERVER_ADMIN_ENV_KEYS.includes(
+            key as (typeof SERVER_ADMIN_ENV_KEYS)[number],
+          ),
+        ),
+      ),
     };
   }
 
@@ -241,9 +299,6 @@ export async function createWorkspaceInvite(
         };
       }
     }
-
-    revalidatePath(`/app/${workspaceId}/settings`);
-
     logMemoraEvent("workspace", "info", "invite.create.succeeded", {
       workspaceId,
       userId: user.id,
@@ -279,20 +334,6 @@ export async function acceptWorkspaceInvite(
 ): Promise<AcceptWorkspaceInviteActionState> {
   void prevState;
   const env = getServerEnv();
-
-  if (!env.isAdminConfigured) {
-    return {
-      error: formatMissingEnvMessage(
-        "Workspace invites",
-        env.missingKeys.filter((key) =>
-          SERVER_ADMIN_ENV_KEYS.includes(
-            key as (typeof SERVER_ADMIN_ENV_KEYS)[number],
-          ),
-        ),
-      ),
-    };
-  }
-
   const user = await requireUser();
   const invite = await getWorkspaceInviteByToken(token);
 
@@ -304,6 +345,52 @@ export async function acceptWorkspaceInvite(
     });
     return {
       error: "This invite link is no longer available.",
+    };
+  }
+
+  if (env.isE2EAuthMockEnabled) {
+    const existingMembership = getMockWorkspaceMembership(invite.workspaceId, user.id);
+    const acceptanceResult = evaluateWorkspaceInviteAcceptance({
+      acceptedAt: invite.acceptedAt,
+      expiresAt: invite.expiresAt,
+      invitedEmail: invite.email,
+      currentUserEmail: user.email,
+      hasExistingMembership: !!existingMembership,
+    });
+
+    if (acceptanceResult.error) {
+      return {
+        error: acceptanceResult.error,
+      };
+    }
+
+    if (acceptanceResult.shouldCreateMembership) {
+      addMockWorkspaceMembership(invite.workspaceId, user.id, invite.role);
+    }
+
+    const consumedInvite = consumeMockWorkspaceInvite(invite.id);
+
+    if (!consumedInvite) {
+      return {
+        error: "This invite link has already been consumed.",
+      };
+    }
+
+    revalidatePath(`/app/${invite.workspaceId}/settings`);
+    revalidatePath(`/app/${invite.workspaceId}`);
+    redirect(`/app/${invite.workspaceId}`);
+  }
+
+  if (!env.isAdminConfigured) {
+    return {
+      error: formatMissingEnvMessage(
+        "Workspace invites",
+        env.missingKeys.filter((key) =>
+          SERVER_ADMIN_ENV_KEYS.includes(
+            key as (typeof SERVER_ADMIN_ENV_KEYS)[number],
+          ),
+        ),
+      ),
     };
   }
 

@@ -11,6 +11,8 @@ import { getPublicEnv } from "@/src/lib/env";
 import {
   getMockPersonalWorkspaceForUser,
   getMockWorkspaceForUser,
+  listMockWorkspaceInvites,
+  listMockWorkspaceMembers,
   listMockUserWorkspaces,
 } from "@/src/lib/e2e/mock-auth";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
@@ -130,6 +132,10 @@ export async function listUserWorkspaces(userId: string) {
 }
 
 export async function listWorkspaceMembers(workspaceId: string) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    return listMockWorkspaceMembers(workspaceId);
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data: memberships, error: membershipError } = await supabase
     .from("workspace_members")
@@ -186,6 +192,10 @@ export async function listWorkspaceMembers(workspaceId: string) {
 }
 
 export async function listWorkspaceInvites(workspaceId: string) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    return listMockWorkspaceInvites(workspaceId);
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("workspace_invites")

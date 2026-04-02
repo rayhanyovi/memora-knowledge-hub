@@ -1,12 +1,15 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import type { User } from "@supabase/supabase-js";
 
 import type {
   DocumentRow,
+  WorkspaceInviteRole,
+  WorkspaceInviteRow,
   WorkspaceMemberRow,
+  WorkspaceRole,
   WorkspaceRow,
 } from "@/src/types/database";
 
@@ -18,16 +21,19 @@ interface MockAccount {
   provider: "email" | "google" | "magic_link";
 }
 
-interface MockBootstrapState {
-  workspace: WorkspaceRow;
-  membership: WorkspaceMemberRow;
-  documents: DocumentRow[];
+interface MockWorkspaceInvite extends WorkspaceInviteRow {
+  rawToken: string;
 }
 
 interface MockAuthState {
   accountsByEmail: Map<string, MockAccount>;
   accountsById: Map<string, MockAccount>;
-  bootstrapByUserId: Map<string, MockBootstrapState>;
+  workspacesById: Map<string, WorkspaceRow>;
+  personalWorkspaceIdByUserId: Map<string, string>;
+  membershipsByWorkspaceId: Map<string, WorkspaceMemberRow[]>;
+  documentsByWorkspaceId: Map<string, DocumentRow[]>;
+  invitesById: Map<string, MockWorkspaceInvite>;
+  inviteIdsByTokenHash: Map<string, string>;
 }
 
 function getMockAuthState(): MockAuthState {
@@ -39,7 +45,12 @@ function getMockAuthState(): MockAuthState {
     globalScope.__memoraE2EAuthState = {
       accountsByEmail: new Map(),
       accountsById: new Map(),
-      bootstrapByUserId: new Map(),
+      workspacesById: new Map(),
+      personalWorkspaceIdByUserId: new Map(),
+      membershipsByWorkspaceId: new Map(),
+      documentsByWorkspaceId: new Map(),
+      invitesById: new Map(),
+      inviteIdsByTokenHash: new Map(),
     };
   }
 
@@ -57,6 +68,10 @@ function hashToUuid(input: string) {
     12,
     16,
   )}-${hash.slice(16, 20)}-${hash.slice(20, 32)}`;
+}
+
+function hashInviteToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
 }
 
 function titleCase(segment: string) {
@@ -108,47 +123,159 @@ function buildMockUser(
   } as User;
 }
 
-function buildMockBootstrapState(user: User): MockBootstrapState {
+function getWorkspaceMembershipFromState(
+  state: MockAuthState,
+  workspaceId: string,
+  userId: string,
+) {
+  const memberships = state.membershipsByWorkspaceId.get(workspaceId) ?? [];
+
+  return memberships.find((membership) => membership.user_id === userId) ?? null;
+}
+
+function getWorkspaceDocumentsFromState(state: MockAuthState, workspaceId: string) {
+  return state.documentsByWorkspaceId.get(workspaceId) ?? [];
+}
+
+function sortDocuments(documents: DocumentRow[]) {
+  return [...documents].sort((left, right) => {
+    if (left.position !== right.position) {
+      return left.position - right.position;
+    }
+
+    if (left.created_at !== right.created_at) {
+      return left.created_at.localeCompare(right.created_at);
+    }
+
+    return left.updated_at.localeCompare(right.updated_at);
+  });
+}
+
+function createMockDocument(
+  workspaceId: string,
+  createdBy: string,
+  title: string,
+): DocumentRow {
   const now = new Date().toISOString();
-  const workspaceId = hashToUuid(`workspace:${user.id}`);
-  const documentId = hashToUuid(`document:${user.id}:starter`);
-  const workspace: WorkspaceRow = {
-    id: workspaceId,
-    type: "personal",
-    name: "Personal Workspace",
+
+  return {
+    id: randomUUID(),
+    workspace_id: workspaceId,
+    parent_id: null,
+    position: 0,
+    title,
+    icon: null,
+    cover_image_path: null,
+    created_by: createdBy,
+    updated_by: createdBy,
+    archived_at: null,
+    created_at: now,
+    updated_at: now,
+  };
+}
+
+function createMockWorkspaceRecord(
+  user: User,
+  type: "personal" | "team",
+  name: string,
+) {
+  const now = new Date().toISOString();
+
+  return {
+    id: randomUUID(),
+    type,
+    name,
     slug: null,
     created_by: user.id,
     created_at: now,
     updated_at: now,
-  };
+  } satisfies WorkspaceRow;
+}
+
+function insertWorkspaceMembership(
+  state: MockAuthState,
+  workspaceId: string,
+  userId: string,
+  role: WorkspaceRole,
+) {
+  const memberships = state.membershipsByWorkspaceId.get(workspaceId) ?? [];
+  const existingIndex = memberships.findIndex(
+    (membership) => membership.user_id === userId,
+  );
   const membership: WorkspaceMemberRow = {
-    id: hashToUuid(`membership:${workspaceId}:${user.id}`),
+    id: existingIndex >= 0 ? memberships[existingIndex]!.id : randomUUID(),
     workspace_id: workspaceId,
-    user_id: user.id,
-    role: "owner",
-    joined_at: now,
+    user_id: userId,
+    role,
+    joined_at:
+      existingIndex >= 0
+        ? memberships[existingIndex]!.joined_at
+        : new Date().toISOString(),
   };
-  const documents: DocumentRow[] = [
-    {
-      id: documentId,
-      workspace_id: workspaceId,
-      parent_id: null,
-      position: 0,
-      title: `${getDisplayName(user.email ?? "there@memora.app")}'s First Note`,
-      icon: null,
-      cover_image_path: null,
-      created_by: user.id,
-      updated_by: user.id,
-      archived_at: null,
-      created_at: now,
-      updated_at: now,
-    },
-  ];
+
+  if (existingIndex >= 0) {
+    memberships[existingIndex] = membership;
+  } else {
+    memberships.push(membership);
+  }
+
+  state.membershipsByWorkspaceId.set(workspaceId, memberships);
+
+  return membership;
+}
+
+function createWorkspaceWithStarterDocument(
+  user: User,
+  type: "personal" | "team",
+  name: string,
+  starterTitle: string,
+) {
+  const state = getMockAuthState();
+  const workspace = createMockWorkspaceRecord(user, type, name);
+  const membership = insertWorkspaceMembership(state, workspace.id, user.id, "owner");
+  const starterDocument = createMockDocument(workspace.id, user.id, starterTitle);
+
+  state.workspacesById.set(workspace.id, workspace);
+  state.documentsByWorkspaceId.set(workspace.id, [starterDocument]);
+
+  if (type === "personal") {
+    state.personalWorkspaceIdByUserId.set(user.id, workspace.id);
+  }
 
   return {
     workspace,
     membership,
-    documents,
+    starterDocument,
+  };
+}
+
+function getInviteByTokenHash(tokenHash: string) {
+  const state = getMockAuthState();
+  const inviteId = state.inviteIdsByTokenHash.get(tokenHash);
+
+  if (!inviteId) {
+    return null;
+  }
+
+  return state.invitesById.get(inviteId) ?? null;
+}
+
+function buildInviteDetails(invite: MockWorkspaceInvite) {
+  const workspace = getMockAuthState().workspacesById.get(invite.workspace_id);
+
+  if (!workspace) {
+    return null;
+  }
+
+  return {
+    id: invite.id,
+    workspaceId: invite.workspace_id,
+    workspaceName: workspace.name,
+    workspaceType: workspace.type,
+    email: invite.email,
+    role: invite.role,
+    expiresAt: invite.expires_at,
+    acceptedAt: invite.accepted_at,
   };
 }
 
@@ -248,76 +375,132 @@ export function authenticateMockEmailUser(email: string, password: string) {
 
 export function ensureMockUserBootstrap(user: User) {
   const state = getMockAuthState();
-  const existing = state.bootstrapByUserId.get(user.id);
+  const existingWorkspaceId = state.personalWorkspaceIdByUserId.get(user.id);
 
-  if (existing) {
-    return {
-      workspaceId: existing.workspace.id,
-      documentId: existing.documents[0]!.id,
-    };
+  if (existingWorkspaceId) {
+    const landingDocumentId = listMockWorkspaceDocuments(
+      user.id,
+      existingWorkspaceId,
+    ).find((document) => document.parent_id === null)?.id;
+
+    if (landingDocumentId) {
+      return {
+        workspaceId: existingWorkspaceId,
+        documentId: landingDocumentId,
+      };
+    }
   }
 
-  const bootstrap = buildMockBootstrapState(user);
-  state.bootstrapByUserId.set(user.id, bootstrap);
+  const { workspace, starterDocument } = createWorkspaceWithStarterDocument(
+    user,
+    "personal",
+    "Personal Workspace",
+    `${getDisplayName(user.email ?? "there@memora.app")}'s First Note`,
+  );
 
   return {
-    workspaceId: bootstrap.workspace.id,
-    documentId: bootstrap.documents[0]!.id,
+    workspaceId: workspace.id,
+    documentId: starterDocument.id,
   };
 }
 
-export function getMockWorkspaceForUser(userId: string, workspaceId: string) {
-  const bootstrap = getMockAuthState().bootstrapByUserId.get(userId);
+export function createMockTeamWorkspace(user: User, name: string) {
+  const { workspace, starterDocument } = createWorkspaceWithStarterDocument(
+    user,
+    "team",
+    name.trim(),
+    `${name.trim()} Home`,
+  );
 
-  if (!bootstrap || bootstrap.workspace.id !== workspaceId) {
+  return {
+    workspaceId: workspace.id,
+    documentId: starterDocument.id,
+  };
+}
+
+export function getMockWorkspaceMembership(workspaceId: string, userId: string) {
+  return getWorkspaceMembershipFromState(getMockAuthState(), workspaceId, userId);
+}
+
+export function addMockWorkspaceMembership(
+  workspaceId: string,
+  userId: string,
+  role: WorkspaceRole,
+) {
+  return insertWorkspaceMembership(getMockAuthState(), workspaceId, userId, role);
+}
+
+export function getMockWorkspaceForUser(userId: string, workspaceId: string) {
+  const state = getMockAuthState();
+
+  if (!getWorkspaceMembershipFromState(state, workspaceId, userId)) {
     return null;
   }
 
-  return bootstrap.workspace;
+  return state.workspacesById.get(workspaceId) ?? null;
 }
 
 export function getMockPersonalWorkspaceForUser(userId: string) {
-  return getMockAuthState().bootstrapByUserId.get(userId)?.workspace ?? null;
+  const workspaceId = getMockAuthState().personalWorkspaceIdByUserId.get(userId);
+
+  if (!workspaceId) {
+    return null;
+  }
+
+  return getMockAuthState().workspacesById.get(workspaceId) ?? null;
+}
+
+export function listMockUserWorkspaces(userId: string) {
+  const state = getMockAuthState();
+  const items = [...state.membershipsByWorkspaceId.entries()]
+    .map(([workspaceId, memberships]) => {
+      const membership = memberships.find((entry) => entry.user_id === userId);
+      const workspace = state.workspacesById.get(workspaceId);
+
+      if (!membership || !workspace) {
+        return null;
+      }
+
+      return {
+        id: workspace.id,
+        name: workspace.name,
+        type: workspace.type,
+        role: membership.role,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  return items.sort((left, right) => {
+    if (left.type !== right.type) {
+      return left.type === "personal" ? -1 : 1;
+    }
+
+    return left.name.localeCompare(right.name);
+  });
+}
+
+export function listMockWorkspaceDocuments(userId: string, workspaceId: string) {
+  const state = getMockAuthState();
+
+  if (!getWorkspaceMembershipFromState(state, workspaceId, userId)) {
+    return [];
+  }
+
+  return sortDocuments(
+    getWorkspaceDocumentsFromState(state, workspaceId).filter(
+      (document) => !document.archived_at,
+    ),
+  );
 }
 
 export function getMockWorkspaceLandingDocumentId(
   userId: string,
   workspaceId: string,
 ) {
-  const bootstrap = getMockAuthState().bootstrapByUserId.get(userId);
+  const documents = listMockWorkspaceDocuments(userId, workspaceId);
+  const rootDocument = documents.find((document) => document.parent_id === null);
 
-  if (!bootstrap || bootstrap.workspace.id !== workspaceId) {
-    return null;
-  }
-
-  return bootstrap.documents.find((document) => !document.parent_id)?.id ?? null;
-}
-
-export function listMockUserWorkspaces(userId: string) {
-  const bootstrap = getMockAuthState().bootstrapByUserId.get(userId);
-
-  if (!bootstrap) {
-    return [];
-  }
-
-  return [
-    {
-      id: bootstrap.workspace.id,
-      name: bootstrap.workspace.name,
-      type: bootstrap.workspace.type,
-      role: bootstrap.membership.role,
-    },
-  ];
-}
-
-export function listMockWorkspaceDocuments(userId: string, workspaceId: string) {
-  const bootstrap = getMockAuthState().bootstrapByUserId.get(userId);
-
-  if (!bootstrap || bootstrap.workspace.id !== workspaceId) {
-    return [];
-  }
-
-  return bootstrap.documents.filter((document) => !document.archived_at);
+  return rootDocument?.id ?? documents[0]?.id ?? null;
 }
 
 export function getMockDocumentInWorkspace(
@@ -330,4 +513,146 @@ export function getMockDocumentInWorkspace(
       (document) => document.id === documentId,
     ) ?? null
   );
+}
+
+export function getMockDocumentForUser(userId: string, documentId: string) {
+  const workspaces = listMockUserWorkspaces(userId);
+
+  for (const workspace of workspaces) {
+    const document = getMockDocumentInWorkspace(userId, workspace.id, documentId);
+
+    if (document) {
+      return document;
+    }
+  }
+
+  return null;
+}
+
+export function listMockWorkspaceMembers(workspaceId: string) {
+  const state = getMockAuthState();
+  const memberships = state.membershipsByWorkspaceId.get(workspaceId) ?? [];
+  const roleOrder: Record<WorkspaceRole, number> = {
+    owner: 0,
+    admin: 1,
+    editor: 2,
+    viewer: 3,
+  };
+
+  return memberships
+    .map((membership) => {
+      const user = state.accountsById.get(membership.user_id)?.user;
+
+      if (!user?.email) {
+        return null;
+      }
+
+      return {
+        userId: membership.user_id,
+        email: user.email,
+        displayName:
+          user.user_metadata?.display_name ?? user.user_metadata?.full_name ?? null,
+        avatarUrl: null,
+        role: membership.role,
+        joinedAt: membership.joined_at,
+      };
+    })
+    .filter((member): member is NonNullable<typeof member> => member !== null)
+    .sort((left, right) => {
+      if (left.role !== right.role) {
+        return roleOrder[left.role] - roleOrder[right.role];
+      }
+
+      return left.email.localeCompare(right.email);
+    });
+}
+
+export function listMockWorkspaceInvites(workspaceId: string) {
+  return [...getMockAuthState().invitesById.values()]
+    .filter(
+      (invite) =>
+        invite.workspace_id === workspaceId &&
+        !invite.accepted_at &&
+        invite.expires_at > new Date().toISOString(),
+    )
+    .sort((left, right) => right.created_at.localeCompare(left.created_at))
+    .map((invite) => ({
+      id: invite.id,
+      email: invite.email,
+      role: invite.role,
+      expiresAt: invite.expires_at,
+      createdAt: invite.created_at,
+    }));
+}
+
+export function createMockWorkspaceInvite(input: {
+  workspaceId: string;
+  invitedBy: string;
+  email: string;
+  role: WorkspaceInviteRole;
+  appUrl: string;
+}) {
+  const state = getMockAuthState();
+  const normalizedEmail = normalizeEmail(input.email);
+  const now = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const pendingInvite = [...state.invitesById.values()].find(
+    (invite) =>
+      invite.workspace_id === input.workspaceId &&
+      invite.email === normalizedEmail &&
+      !invite.accepted_at,
+  );
+  const rawToken = randomUUID().replace(/-/g, "");
+  const tokenHash = hashInviteToken(rawToken);
+  const invite: MockWorkspaceInvite = {
+    id: pendingInvite?.id ?? randomUUID(),
+    workspace_id: input.workspaceId,
+    email: normalizedEmail,
+    role: input.role,
+    token_hash: tokenHash,
+    invited_by: input.invitedBy,
+    expires_at: expiresAt,
+    accepted_at: null,
+    created_at: pendingInvite?.created_at ?? now,
+    rawToken,
+  };
+
+  if (pendingInvite) {
+    state.inviteIdsByTokenHash.delete(pendingInvite.token_hash);
+  }
+
+  state.invitesById.set(invite.id, invite);
+  state.inviteIdsByTokenHash.set(invite.token_hash, invite.id);
+
+  return {
+    inviteUrl: new URL(`/invite/${rawToken}`, input.appUrl).toString(),
+  };
+}
+
+export function getMockWorkspaceInviteByToken(token: string) {
+  const invite = getInviteByTokenHash(hashInviteToken(token));
+
+  if (!invite) {
+    return null;
+  }
+
+  return buildInviteDetails(invite);
+}
+
+export function consumeMockWorkspaceInvite(inviteId: string) {
+  const state = getMockAuthState();
+  const invite = state.invitesById.get(inviteId);
+
+  if (!invite || invite.accepted_at) {
+    return null;
+  }
+
+  const consumedInvite: MockWorkspaceInvite = {
+    ...invite,
+    accepted_at: new Date().toISOString(),
+  };
+
+  state.invitesById.set(inviteId, consumedInvite);
+
+  return consumedInvite;
 }

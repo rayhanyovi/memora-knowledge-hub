@@ -11,6 +11,7 @@ import {
 } from "@/src/components/ui/card";
 import { buildNextHref } from "@/src/lib/auth-routing";
 import { getCurrentUser } from "@/src/lib/auth";
+import { ensureUserBootstrap } from "@/src/lib/bootstrap";
 import { getWorkspaceInviteByToken, isInviteExpired } from "@/src/lib/invites";
 
 interface WorkspaceInvitePageProps {
@@ -115,6 +116,8 @@ export default async function WorkspaceInvitePage({
       </main>
     );
   }
+
+  await ensureUserBootstrap(user);
 
   const emailMatches =
     !!user.email && user.email.toLowerCase() === invite.email.toLowerCase();

@@ -2,6 +2,8 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
+import { getPublicEnv } from "@/src/lib/env";
+import { getMockWorkspaceInviteByToken } from "@/src/lib/e2e/mock-auth";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 import type { WorkspaceInviteRole } from "@/src/types/database";
 import { isWorkspaceInviteExpired } from "@/src/lib/workspace-policies";
@@ -22,6 +24,10 @@ export function hashInviteToken(token: string) {
 }
 
 export async function getWorkspaceInviteByToken(token: string) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    return getMockWorkspaceInviteByToken(token);
+  }
+
   const admin = createAdminSupabaseClient();
   const { data: invite, error: inviteError } = await admin
     .from("workspace_invites")
