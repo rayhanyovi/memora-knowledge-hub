@@ -46,10 +46,10 @@ Status legend:
 - [x] Create kickoff schema for `profiles`, `workspaces`, `workspace_members`, `documents`, and `document_bodies`.
 - [x] Add kickoff indexes and unique constraints for personal workspace ownership, workspace membership, and document hierarchy queries.
 - [x] Add kickoff RLS for the currently implemented workspace-scoped tables.
-- [ ] Add `workspace_invites` to the schema.
+- [x] Add `workspace_invites` to the schema.
 - [ ] Add `documents.position` to the schema for manual sidebar ordering.
 - [ ] Add any supporting indexes needed for manual ordering and archived-note queries.
-- [ ] Expand RLS to cover `workspace_invites`.
+- [x] Expand RLS to cover `workspace_invites`.
 - [ ] Add Supabase Storage bucket setup for `workspace-assets`.
 - [ ] Add storage policies for workspace-scoped asset reads and writes.
 - [ ] Verify the final schema still matches `docs/Techplan.md`, including route contracts and role assumptions.
