@@ -5,6 +5,7 @@ import {
   getHocuspocusDatabaseClient,
 } from "@/src/hocuspocus/database";
 import { parseMemoraRoomName } from "@/src/hocuspocus/room-name";
+import { getPublicEnv } from "@/src/lib/env";
 
 interface DocumentBodyRow {
   yjs_state: Buffer | Uint8Array | null;
@@ -18,10 +19,33 @@ function toUint8Array(value: Buffer | Uint8Array) {
   return new Uint8Array(value);
 }
 
+function getMockRealtimeStore() {
+  const globalScope = globalThis as typeof globalThis & {
+    __memoraE2ERealtimeStore?: Map<string, Uint8Array>;
+  };
+
+  if (!globalScope.__memoraE2ERealtimeStore) {
+    globalScope.__memoraE2ERealtimeStore = new Map();
+  }
+
+  return globalScope.__memoraE2ERealtimeStore;
+}
+
 export async function loadDocumentFromDatabase(
   documentName: string,
   client: HocuspocusQueryClient = getHocuspocusDatabaseClient(),
 ) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    const document = new Y.Doc();
+    const persistedState = getMockRealtimeStore().get(documentName);
+
+    if (persistedState) {
+      Y.applyUpdate(document, persistedState);
+    }
+
+    return document;
+  }
+
   const { workspaceId, documentId } = parseMemoraRoomName(documentName);
   const response = await client.query<DocumentBodyRow>(
     `
@@ -49,6 +73,11 @@ export async function storeDocumentInDatabase(
   userId: string | null,
   client: HocuspocusQueryClient = getHocuspocusDatabaseClient(),
 ) {
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    getMockRealtimeStore().set(documentName, Y.encodeStateAsUpdate(document));
+    return;
+  }
+
   const { workspaceId, documentId } = parseMemoraRoomName(documentName);
 
   await client.query(

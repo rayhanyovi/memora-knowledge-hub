@@ -32,8 +32,10 @@ async function renameActiveNote(page: Page, title: string) {
 }
 
 async function createRootNote(page: Page, title: string) {
+  await expect(page.locator("[data-ui-ready='true']")).toBeVisible();
   await page.getByRole("button", { name: "Create note" }).click();
   await expect(page).toHaveURL(/\/app\/.+\/notes\/.+/);
+  await expect(page.getByLabel("Document title")).toHaveValue("Untitled");
   await renameActiveNote(page, title);
 }
 
@@ -51,6 +53,10 @@ function getActiveRouteParams(page: Page) {
 
 function escapeForRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function uniqueEmail(prefix: string) {
+  return `${prefix}-${Date.now()}-${Math.round(Math.random() * 1_000_000)}@memora.app`;
 }
 
 async function uploadWorkspaceImage(
@@ -82,7 +88,7 @@ async function uploadWorkspaceImage(
 test("uploads a cover image and keeps rendering it after reload", async ({
   page,
 }) => {
-  await signInWithMockCallback(page, "playwright-assets-owner@memora.app");
+  await signInWithMockCallback(page, uniqueEmail("playwright-assets-owner"));
   await createRootNote(page, "Asset note");
 
   const { workspaceId, documentId } = getActiveRouteParams(page);
@@ -97,19 +103,24 @@ test("uploads a cover image and keeps rendering it after reload", async ({
   await page.getByRole("button", { name: "Save cover" }).click();
 
   const coverPreview = page.getByTestId("note-cover-preview");
-  await expect(coverPreview).toHaveAttribute("style", assetSrcPattern);
+  await expect(coverPreview).toHaveAttribute("style", assetSrcPattern, {
+    timeout: 10_000,
+  });
 
   await page.reload();
 
   await expect(page.getByTestId("note-cover-preview")).toHaveAttribute(
     "style",
     assetSrcPattern,
+    {
+      timeout: 10_000,
+    },
   );
 });
 
 test("rejects asset uploads from non-members", async ({ page, browser }) => {
-  const ownerEmail = "playwright-assets-guard-owner@memora.app";
-  const outsiderEmail = "playwright-assets-guard-outsider@memora.app";
+  const ownerEmail = uniqueEmail("playwright-assets-guard-owner");
+  const outsiderEmail = uniqueEmail("playwright-assets-guard-outsider");
 
   await signInWithMockCallback(page, ownerEmail);
   await createRootNote(page, "Guarded asset note");

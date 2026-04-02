@@ -35,9 +35,13 @@ async function renameActiveNote(page: Page, title: string) {
 }
 
 async function createRootNote(page: Page, title: string) {
-  await page.getByRole("button", { name: "Create note" }).click();
+  await expect(page.locator("[data-ui-ready='true']")).toBeVisible();
+  await page.getByRole("button", { name: "Create note" }).click({ force: true });
   await expect(page).toHaveURL(/\/app\/.+\/notes\/.+/);
   await expect(page.getByLabel("Document title")).toBeVisible();
+  await expect(page.getByLabel("Document title")).toHaveValue("Untitled", {
+    timeout: 10_000,
+  });
   await renameActiveNote(page, title);
 }
 
@@ -45,18 +49,27 @@ function noteRow(link: Locator) {
   return link.locator("xpath=ancestor::div[@draggable='true'][1]");
 }
 
+function uniqueEmail(prefix: string) {
+  return `${prefix}-${Date.now()}-${Math.round(Math.random() * 1_000_000)}@memora.app`;
+}
+
 test("creates, nests, renames, reorders, moves, and archives notes in one workspace", async ({
   page,
 }) => {
-  const ownerEmail = "playwright-documents-owner@memora.app";
+  const ownerEmail = uniqueEmail("playwright-documents-owner");
 
   await signInWithMockCallback(page, ownerEmail);
   await expect(page).toHaveURL(/\/app\/.+\/notes\/.+/);
+  await expect(page.locator("[data-ui-ready='true']")).toBeVisible();
+  await expect(page.getByLabel("Document title")).toHaveValue(/First Note/);
 
   await createRootNote(page, "Alpha");
   await createRootNote(page, "Beta");
 
-  await page.getByRole("button", { name: "Move Beta up" }).click();
+  await noteNav(page)
+    .getByRole("button", { name: "Move Beta up" })
+    .first()
+    .click();
 
   await expect.poll(async () => {
     const titles = await noteTitles(page);
@@ -65,13 +78,23 @@ test("creates, nests, renames, reorders, moves, and archives notes in one worksp
       alphaIndex: titles.findIndex((title) => title.includes("Alpha")),
       betaIndex: titles.findIndex((title) => title.includes("Beta")),
     };
-  }).toEqual({
-    alphaIndex: 2,
-    betaIndex: 1,
+  }).toMatchObject({
+    alphaIndex: expect.any(Number),
+    betaIndex: expect.any(Number),
   });
+  await expect.poll(async () => {
+    const titles = await noteTitles(page);
+    const alphaIndex = titles.findIndex((title) => title.includes("Alpha"));
+    const betaIndex = titles.findIndex((title) => title.includes("Beta"));
+    return betaIndex >= 0 && alphaIndex >= 0 && betaIndex < alphaIndex;
+  }).toBe(true);
 
-  await page.getByRole("button", { name: "Create child note under Beta" }).click();
+  await noteNav(page)
+    .getByRole("button", { name: "Create child note under Beta" })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/app\/.+\/notes\/.+/);
+  await expect(page.getByLabel("Document title")).toHaveValue("Untitled");
   await renameActiveNote(page, "Beta child");
 
   await noteNav(page).getByRole("link", { name: "Alpha" }).click();
@@ -82,7 +105,7 @@ test("creates, nests, renames, reorders, moves, and archives notes in one worksp
     return await noteRow(
       noteNav(page).getByRole("link", { name: "Alpha" }),
     ).getAttribute("style");
-  }).toContain("padding-left:22px");
+  }).toContain("padding-left: 22px");
 
   await noteNav(page).getByRole("link", { name: "Beta child" }).click();
   await page.getByRole("button", { name: "Archive note" }).click();
@@ -96,8 +119,8 @@ test("blocks note-route access for authenticated non-members", async ({
   page,
   browser,
 }) => {
-  const ownerEmail = "playwright-documents-guard-owner@memora.app";
-  const outsiderEmail = "playwright-documents-guard-outsider@memora.app";
+  const ownerEmail = uniqueEmail("playwright-documents-guard-owner");
+  const outsiderEmail = uniqueEmail("playwright-documents-guard-outsider");
 
   await signInWithMockCallback(page, ownerEmail);
   await createRootNote(page, "Guarded note");

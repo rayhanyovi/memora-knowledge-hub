@@ -116,7 +116,7 @@ Status legend:
 - [x] Verify `document_bodies` remains canonical and IndexedDB remains cache-only after the cutover.
 - [x] Add integration coverage for note route load and editor mount.
 - [x] Add websocket tests for authorized and unauthorized connections.
-- [ ] Add Playwright multi-browser collaboration smoke coverage.
+- [x] Add Playwright multi-browser collaboration smoke coverage.
 - [x] Verify note body survives Hocuspocus restart and reloads from Postgres.
 
 ## Phase 6: Assets
@@ -161,13 +161,13 @@ Status legend:
   Verification: Playwright invite acceptance flow plus Vitest invite-token validation and authz coverage.
 - [x] Notes can be created, nested, reordered, moved, renamed, and archived within one workspace.
   Verification: Playwright tree CRUD flows plus Vitest move and reorder validation.
-- [ ] Blocksmith is mounted through public APIs only and uses the Memora adapter boundary.
+- [x] Blocksmith is mounted through public APIs only and uses the Memora adapter boundary.
   Verification: build success plus integration coverage for note route load and editor mount.
-- [ ] Two users can co-edit the same note body in real time.
+- [x] Two users can co-edit the same note body in real time.
   Verification: websocket authorization tests plus Playwright multi-browser collaboration smoke.
-- [ ] Yjs body state is persisted in Postgres and survives realtime server restarts.
+- [x] Yjs body state is persisted in Postgres and survives realtime server restarts.
   Verification: Hocuspocus persistence tests plus restart smoke verification.
-- [ ] Image uploads work through Supabase Storage with stable references.
+- [x] Image uploads work through Supabase Storage with stable references.
   Verification: Playwright upload and reload coverage plus Vitest validation and boundary tests.
 - [ ] The web app runs on Vercel for SaaS with external Hocuspocus.
   Verification: hosted smoke checklist for auth, notes, uploads, and collaboration.

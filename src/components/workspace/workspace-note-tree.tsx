@@ -82,6 +82,43 @@ export function WorkspaceNoteTree({
     });
   };
 
+  const handleCreateChildNote = (parentDocumentId: string) => {
+    startTransition(async () => {
+      const result = await createChildNote(workspaceId, parentDocumentId);
+
+      if (result.error) {
+        setTreeError(result.error);
+        return;
+      }
+
+      setTreeError(null);
+
+      if (result.redirectTo) {
+        router.push(result.redirectTo);
+        return;
+      }
+
+      router.refresh();
+    });
+  };
+
+  const handleReorderNote = (
+    documentId: string,
+    direction: "up" | "down",
+  ) => {
+    startTransition(async () => {
+      const result = await reorderSiblingNote(documentId, direction);
+
+      if (result.error) {
+        setTreeError(result.error);
+        return;
+      }
+
+      setTreeError(null);
+      router.refresh();
+    });
+  };
+
   const renderDocumentLinks = (nodes: TreeDocument[], depth = 0) =>
     nodes.map((document, index) => {
       const isActive = document.id === activeDocumentId;
@@ -124,42 +161,39 @@ export function WorkspaceNoteTree({
             </Link>
 
             <div className="flex shrink-0 items-center gap-1 opacity-70 group-hover:opacity-100">
-              <form action={reorderSiblingNote.bind(null, document.id, "up")}>
-                <Button
-                  size="icon"
-                  type="submit"
-                  variant="ghost"
-                  aria-label={`Move ${document.title} up`}
-                  className="size-8"
-                  disabled={isPending}
-                >
-                  <ChevronUp className="size-4" />
-                </Button>
-              </form>
-              <form action={reorderSiblingNote.bind(null, document.id, "down")}>
-                <Button
-                  size="icon"
-                  type="submit"
-                  variant="ghost"
-                  aria-label={`Move ${document.title} down`}
-                  className="size-8"
-                  disabled={isPending}
-                >
-                  <ChevronDown className="size-4" />
-                </Button>
-              </form>
-              <form action={createChildNote.bind(null, workspaceId, document.id)}>
-                <Button
-                  size="icon"
-                  type="submit"
-                  variant="ghost"
-                  aria-label={`Create child note under ${document.title}`}
-                  className="size-8"
-                  disabled={isPending}
-                >
-                  <Plus className="size-4" />
-                </Button>
-              </form>
+              <Button
+                size="icon"
+                type="button"
+                variant="ghost"
+                aria-label={`Move ${document.title} up`}
+                className="size-8"
+                disabled={isPending}
+                onClick={() => handleReorderNote(document.id, "up")}
+              >
+                <ChevronUp className="size-4" />
+              </Button>
+              <Button
+                size="icon"
+                type="button"
+                variant="ghost"
+                aria-label={`Move ${document.title} down`}
+                className="size-8"
+                disabled={isPending}
+                onClick={() => handleReorderNote(document.id, "down")}
+              >
+                <ChevronDown className="size-4" />
+              </Button>
+              <Button
+                size="icon"
+                type="button"
+                variant="ghost"
+                aria-label={`Create child note under ${document.title}`}
+                className="size-8"
+                disabled={isPending}
+                onClick={() => handleCreateChildNote(document.id)}
+              >
+                <Plus className="size-4" />
+              </Button>
             </div>
           </div>
 

@@ -1,6 +1,7 @@
 import { parseMemoraRoomName } from "@/src/hocuspocus/room-name";
-import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
+import { getPublicEnv } from "@/src/lib/env";
 import type { WorkspaceRole } from "@/src/types/database";
+import { createHocuspocusAdminSupabaseClient } from "@/src/hocuspocus/supabase-admin";
 
 export interface RealtimeAuthContext {
   userId: string;
@@ -54,8 +55,31 @@ export async function authenticateRealtimeConnection(
   }
 
   const { workspaceId, documentId } = parseMemoraRoomName(documentName);
+
+  if (getPublicEnv().isE2EAuthMockEnabled) {
+    let sessionEmail = "";
+
+    try {
+      sessionEmail = decodeURIComponent(token).trim().toLowerCase();
+    } catch {
+      sessionEmail = "";
+    }
+
+    if (!sessionEmail) {
+      throw new Error("Unable to resolve the mock user session.");
+    }
+
+    return {
+      userId: sessionEmail,
+      workspaceId,
+      documentId,
+      role: "editor",
+    };
+  }
+
   const adminClient =
-    supabase ?? (createAdminSupabaseClient() as unknown as RealtimeAuthClient);
+    supabase ??
+    (createHocuspocusAdminSupabaseClient() as unknown as RealtimeAuthClient);
   const claimsResponse = await adminClient.auth.getClaims(token);
 
   if (claimsResponse.error) {

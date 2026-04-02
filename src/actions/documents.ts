@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
 import { requireUser } from "@/src/lib/auth";
 import { requireDocumentEditor, requireWorkspaceEditor } from "@/src/lib/authz";
@@ -148,7 +147,10 @@ export async function createWorkspaceNote(workspaceId: string) {
 
   if (getPublicEnv().isE2EAuthMockEnabled) {
     const document = createMockWorkspaceDocument(workspaceId, user.id, null);
-    redirect(`/app/${workspaceId}/notes/${document.id}`);
+    return {
+      error: null,
+      redirectTo: `/app/${workspaceId}/notes/${document.id}`,
+    } satisfies DocumentActionResult;
   }
 
   const supabase = await createServerSupabaseClient();
@@ -181,7 +183,10 @@ export async function createWorkspaceNote(workspaceId: string) {
     throw bodyError;
   }
 
-  redirect(`/app/${workspaceId}/notes/${document.id}`);
+  return {
+    error: null,
+    redirectTo: `/app/${workspaceId}/notes/${document.id}`,
+  } satisfies DocumentActionResult;
 }
 
 export async function createChildNote(workspaceId: string, parentId: string) {
@@ -196,7 +201,10 @@ export async function createChildNote(workspaceId: string, parentId: string) {
     }
 
     const document = createMockWorkspaceDocument(workspaceId, user.id, parentId);
-    redirect(`/app/${workspaceId}/notes/${document.id}`);
+    return {
+      error: null,
+      redirectTo: `/app/${workspaceId}/notes/${document.id}`,
+    } satisfies DocumentActionResult;
   }
 
   const supabase = await createServerSupabaseClient();
@@ -244,7 +252,10 @@ export async function createChildNote(workspaceId: string, parentId: string) {
     throw bodyError;
   }
 
-  redirect(`/app/${workspaceId}/notes/${document.id}`);
+  return {
+    error: null,
+    redirectTo: `/app/${workspaceId}/notes/${document.id}`,
+  } satisfies DocumentActionResult;
 }
 
 export async function renameDocument(documentId: string, title: string) {
@@ -424,7 +435,9 @@ export async function reorderSiblingNote(
 
     revalidatePath(`/app/${workspaceId}`);
     revalidatePath(`/app/${workspaceId}/notes/${documentId}`);
-    return;
+    return {
+      error: null,
+    } satisfies DocumentActionResult;
   }
 
   const supabase = await createServerSupabaseClient();
@@ -457,6 +470,10 @@ export async function reorderSiblingNote(
 
   revalidatePath(`/app/${currentDocument.workspace_id}`);
   revalidatePath(`/app/${currentDocument.workspace_id}/notes/${documentId}`);
+
+  return {
+    error: null,
+  } satisfies DocumentActionResult;
 }
 
 export async function moveDocument(
@@ -794,51 +811,4 @@ export async function archiveDocument(
     error: null,
     redirectTo: `/app/${currentDocument.workspace_id}/notes/${redirectDocumentId}`,
   };
-}
-
-function readStringField(formData: FormData, key: string) {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : "";
-}
-
-export async function submitRenameDocument(
-  documentId: string,
-  formData: FormData,
-) {
-  await renameDocument(documentId, readStringField(formData, "title"));
-}
-
-export async function submitDocumentIcon(
-  documentId: string,
-  formData: FormData,
-) {
-  await updateDocumentIcon(documentId, readStringField(formData, "icon"));
-}
-
-export async function submitDocumentCover(
-  documentId: string,
-  formData: FormData,
-) {
-  await updateDocumentCover(
-    documentId,
-    readStringField(formData, "coverImagePath"),
-  );
-}
-
-export async function submitMoveDocument(
-  documentId: string,
-  formData: FormData,
-) {
-  const parentId = readStringField(formData, "parentId").trim();
-  await moveDocument(documentId, parentId || null);
-}
-
-export async function submitArchiveDocument(
-  documentId: string,
-) {
-  const result = await archiveDocument(documentId);
-
-  if (result.redirectTo) {
-    redirect(result.redirectTo);
-  }
 }

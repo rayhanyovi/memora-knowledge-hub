@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { LogOut, Plus, Settings } from "lucide-react";
 import type { PageReference } from "@blocksmith/editor";
+import { useRouter } from "next/navigation";
 
 import { signOut } from "@/src/actions/auth";
 import { createWorkspaceNote } from "@/src/actions/documents";
@@ -35,6 +39,14 @@ export function WorkspaceShell({
   userEmail,
   currentUser,
 }: WorkspaceShellProps) {
+  const router = useRouter();
+  const [notesError, setNotesError] = useState<string | null>(null);
+  const [isCreatingNote, startTransition] = useTransition();
+  const isUiReady = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
   const pageReferences: PageReference[] = documents.map((document) => ({
     id: document.id,
     title: document.title,
@@ -42,8 +54,31 @@ export function WorkspaceShell({
   }));
   const collaborationUser = createCollaborationUser(currentUser);
 
+  const handleCreateNote = () => {
+    startTransition(async () => {
+      const result = await createWorkspaceNote(workspace.id);
+
+      if (result.error) {
+        setNotesError(result.error);
+        return;
+      }
+
+      setNotesError(null);
+
+      if (result.redirectTo) {
+        router.push(result.redirectTo);
+        return;
+      }
+
+      router.refresh();
+    });
+  };
+
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div
+      className="flex min-h-screen bg-background text-foreground"
+      data-ui-ready={isUiReady ? "true" : "false"}
+    >
       <aside className="flex w-80 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
         <div className="border-b border-sidebar-border px-5 py-5">
           <div className="flex items-start justify-between gap-3">
@@ -123,12 +158,21 @@ export function WorkspaceShell({
               Create top-level notes or nest them under an existing page
             </p>
           </div>
-          <form action={createWorkspaceNote.bind(null, workspace.id)}>
-            <Button size="icon" type="submit" aria-label="Create note">
-              <Plus className="size-4" />
-            </Button>
-          </form>
+          <Button
+            size="icon"
+            type="button"
+            aria-label="Create note"
+            disabled={!isUiReady || isCreatingNote}
+            onClick={handleCreateNote}
+          >
+            <Plus className="size-4" />
+          </Button>
         </div>
+        {notesError ? (
+          <div className="border-b border-sidebar-border px-5 py-3 text-sm text-destructive">
+            {notesError}
+          </div>
+        ) : null}
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
           {documents.length ? (

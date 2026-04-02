@@ -27,7 +27,8 @@ export async function GET(request: NextRequest) {
 
     const response = NextResponse.redirect(new URL(next, requestUrl.origin));
     response.cookies.set(MEMORA_E2E_SESSION_COOKIE, buildMockSessionCookieValue(mockEmail), {
-      httpOnly: true,
+      // The Playwright-only realtime mock reads this cookie from the browser.
+      httpOnly: false,
       sameSite: "lax",
       path: "/",
     });

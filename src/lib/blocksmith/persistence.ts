@@ -18,12 +18,28 @@ export function createMemoraRealtimePersistenceAdapter(
     dependencies.createSupabaseClient?.() ?? createBrowserSupabaseClient();
   const createPersistenceAdapter =
     dependencies.createPersistenceAdapter ?? createHocuspocusPersistenceAdapter;
+  const getE2EMockSessionToken = () => {
+    if (typeof document === "undefined") {
+      return "";
+    }
+
+    const cookieEntry = document.cookie
+      .split(";")
+      .map((entry) => entry.trim())
+      .find((entry) => entry.startsWith("memora-e2e-session="));
+
+    return cookieEntry?.slice("memora-e2e-session=".length) ?? "";
+  };
 
   return createPersistenceAdapter({
     url: env.hocuspocusUrl,
     keyPrefix: `memora-${workspaceId}-document`,
     documentNamePrefix: `workspace/${workspaceId}/document/`,
     token: async () => {
+      if (env.isE2EAuthMockEnabled) {
+        return getE2EMockSessionToken();
+      }
+
       const { data } = await supabase.auth.getSession();
       return data.session?.access_token ?? "";
     },

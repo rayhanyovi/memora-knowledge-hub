@@ -1,15 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { CollaborationUser, PageReference } from "@blocksmith/editor";
 import { useRouter } from "next/navigation";
 
 import {
-  submitArchiveDocument,
-  submitDocumentCover,
-  submitDocumentIcon,
-  submitMoveDocument,
-  submitRenameDocument,
+  archiveDocument,
+  moveDocument,
+  renameDocument,
+  updateDocumentCover,
+  updateDocumentIcon,
 } from "@/src/actions/documents";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
@@ -60,6 +60,12 @@ export function NoteEditor({
     coverImagePath ?? "",
   );
   const [draftParentId, setDraftParentId] = useState(parentId ?? "");
+  const [metadataError, setMetadataError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const iconInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const parentSelectRef = useRef<HTMLSelectElement>(null);
   const env = useMemo(() => getPublicEnv(), []);
   const editorConfigError =
     env.isSupabaseConfigured && env.isRealtimeConfigured
@@ -85,50 +91,79 @@ export function NoteEditor({
     () => createMemoraFileUploadAdapter(workspaceId, documentId),
     [documentId, workspaceId],
   );
+  // Blocksmith's cursor-presence plugin crashes in the Playwright mock stack.
+  // Realtime Yjs sync still works without passing a collaboration user here.
+  const editorCollaborationUser = env.isE2EAuthMockEnabled
+    ? undefined
+    : collaborationUser;
   const moveTargets = documents.filter((document) => document.id !== documentId);
-  const deferSubmit = (callback: () => void) => {
-    window.setTimeout(callback, 0);
-  };
-  const requestFormSubmit = (form: HTMLFormElement | null) => {
-    if (!form) {
-      return;
-    }
 
-    const submitter = form.querySelector<HTMLButtonElement>("[data-form-submit]");
-    form.requestSubmit(submitter ?? undefined);
+  useEffect(() => {
+    setDraftTitle(title);
+  }, [title]);
+
+  useEffect(() => {
+    setDraftIcon(icon ?? "");
+  }, [icon]);
+
+  useEffect(() => {
+    setDraftCoverImagePath(coverImagePath ?? "");
+  }, [coverImagePath]);
+
+  useEffect(() => {
+    setDraftParentId(parentId ?? "");
+  }, [parentId]);
+
+  const handleActionResult = async (
+    action: () => Promise<{ error: string | null; redirectTo?: string }>,
+  ) => {
+    startTransition(async () => {
+      const result = await action();
+
+      if (result.error) {
+        setMetadataError(result.error);
+        return;
+      }
+
+      setMetadataError(null);
+
+      if (result.redirectTo) {
+        router.push(result.redirectTo);
+        return;
+      }
+
+      router.refresh();
+    });
   };
 
-  const submitTitle = (form: HTMLFormElement | null) => {
-    const normalizedTitle = draftTitle.trim() || "Untitled";
+  const handleSaveTitle = async () => {
+    const normalizedTitle = titleInputRef.current?.value.trim() || "Untitled";
     setDraftTitle(normalizedTitle);
-
-    if (normalizedTitle === title) {
-      return;
-    }
-
-    requestFormSubmit(form);
+    await handleActionResult(() => renameDocument(documentId, normalizedTitle));
   };
 
-  const submitIcon = (form: HTMLFormElement | null) => {
-    const normalizedIcon = draftIcon.trim();
+  const handleSaveIcon = async () => {
+    const normalizedIcon = iconInputRef.current?.value.trim() ?? "";
     setDraftIcon(normalizedIcon);
-
-    if (normalizedIcon === (icon ?? "")) {
-      return;
-    }
-
-    requestFormSubmit(form);
+    await handleActionResult(() => updateDocumentIcon(documentId, normalizedIcon));
   };
 
-  const submitCoverImagePath = (form: HTMLFormElement | null) => {
-    const normalizedCoverImagePath = draftCoverImagePath.trim();
+  const handleSaveCover = async () => {
+    const normalizedCoverImagePath = coverInputRef.current?.value.trim() ?? "";
     setDraftCoverImagePath(normalizedCoverImagePath);
+    await handleActionResult(() =>
+      updateDocumentCover(documentId, normalizedCoverImagePath),
+    );
+  };
 
-    if (normalizedCoverImagePath === (coverImagePath ?? "")) {
-      return;
-    }
+  const handleMoveDocument = async () => {
+    await handleActionResult(() =>
+      moveDocument(documentId, parentSelectRef.current?.value.trim() || null),
+    );
+  };
 
-    requestFormSubmit(form);
+  const handleArchiveDocument = async () => {
+    await handleActionResult(() => archiveDocument(documentId));
   };
 
   return (
@@ -156,29 +191,33 @@ export function NoteEditor({
               >
                 Icon
               </Label>
-              <form action={submitDocumentIcon.bind(null, documentId)} className="space-y-2">
+              <div className="space-y-2">
                 <Input
+                  ref={iconInputRef}
                   id="note-icon"
-                  name="icon"
                   value={draftIcon}
                   onChange={(event) => setDraftIcon(event.target.value)}
-                  onBlur={(event) => submitIcon(event.currentTarget.form)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      const form = event.currentTarget.form;
-                      deferSubmit(() => submitIcon(form));
+                      void handleSaveIcon();
                     }
                   }}
                   placeholder=":)"
                   maxLength={8}
                   className="h-10"
                 />
-                <Button type="submit" variant="outline" size="sm" className="w-full">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  disabled={isPending}
+                  onClick={() => void handleSaveIcon()}
+                >
                   Save icon
                 </Button>
-                <button type="submit" hidden tabIndex={-1} data-form-submit />
-              </form>
+              </div>
             </div>
             <div className="min-w-[260px] flex-1 space-y-2">
               <Label
@@ -187,33 +226,33 @@ export function NoteEditor({
               >
                 Cover image
               </Label>
-              <form action={submitDocumentCover.bind(null, documentId)} className="space-y-2">
+              <div className="space-y-2">
                 <Input
+                  ref={coverInputRef}
                   id="cover-image-path"
-                  name="coverImagePath"
                   value={draftCoverImagePath}
                   onChange={(event) => setDraftCoverImagePath(event.target.value)}
-                  onBlur={(event) => submitCoverImagePath(event.currentTarget.form)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      const form = event.currentTarget.form;
-                      deferSubmit(() => submitCoverImagePath(form));
+                      void handleSaveCover();
                     }
                   }}
                   placeholder="https://..."
                   className="h-10"
                 />
-                <Button type="submit" variant="outline" size="sm">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => void handleSaveCover()}
+                >
                   Save cover
                 </Button>
-                <button type="submit" hidden tabIndex={-1} data-form-submit />
-              </form>
+              </div>
             </div>
-            <form
-              action={submitMoveDocument.bind(null, documentId)}
-              className="flex min-w-[220px] flex-wrap items-end gap-3"
-            >
+            <div className="flex min-w-[220px] flex-wrap items-end gap-3">
               <div className="min-w-[220px] space-y-2">
                 <Label
                   htmlFor="parent-note"
@@ -222,6 +261,7 @@ export function NoteEditor({
                   Parent note
                 </Label>
                 <Select
+                  ref={parentSelectRef}
                   id="parent-note"
                   name="parentId"
                   value={draftParentId}
@@ -235,47 +275,57 @@ export function NoteEditor({
                   ))}
                 </Select>
               </div>
-              <Button type="submit" variant="outline">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isPending}
+                onClick={() => void handleMoveDocument()}
+              >
                 Move note
               </Button>
-            </form>
-            <form action={submitArchiveDocument.bind(null, documentId)}>
+            </div>
+            <div>
               <Button
-                type="submit"
+                type="button"
                 variant="outline"
                 className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={isPending}
+                onClick={() => void handleArchiveDocument()}
               >
                 Archive note
               </Button>
-            </form>
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">
             Archive hides this entire note subtree. Restore is not available in v1.
           </p>
-          <form
-            action={submitRenameDocument.bind(null, documentId)}
-            className="flex items-center gap-3"
-          >
+          <div className="flex items-center gap-3">
             <Input
-              name="title"
+              ref={titleInputRef}
               className="h-auto border-0 px-0 py-0 text-3xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
               value={draftTitle}
               onChange={(event) => setDraftTitle(event.target.value)}
-              onBlur={(event) => submitTitle(event.currentTarget.form)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
-                  const form = event.currentTarget.form;
-                  deferSubmit(() => submitTitle(form));
+                  void handleSaveTitle();
                 }
               }}
               aria-label="Document title"
             />
-            <Button type="submit" variant="outline" size="sm">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isPending}
+              onClick={() => void handleSaveTitle()}
+            >
               Save title
             </Button>
-            <button type="submit" hidden tabIndex={-1} data-form-submit />
-          </form>
+          </div>
+          {metadataError ? (
+            <p className="text-sm text-destructive">{metadataError}</p>
+          ) : null}
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
             <span>Metadata saved to Supabase</span>
           </div>
@@ -293,7 +343,7 @@ export function NoteEditor({
               documentId={documentId}
               pageReferences={pageReferences}
               persistence={persistence}
-              collaborationUser={collaborationUser}
+              collaborationUser={editorCollaborationUser}
               fileUploadAdapter={fileUploadAdapter}
               onNavigateToPage={(pageId) => {
                 router.push(`/app/${workspaceId}/notes/${pageId}`);
