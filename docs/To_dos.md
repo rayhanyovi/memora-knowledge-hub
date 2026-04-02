@@ -112,7 +112,7 @@ Status legend:
 - [x] Enforce workspace membership and document access checks inside the realtime server.
 - [x] Implement `onLoadDocument` from `document_bodies`.
 - [x] Implement debounced `onStoreDocument` back into `document_bodies`.
-- [ ] Add Hocuspocus origin allowlist, host and port config, and structured logs.
+- [x] Add Hocuspocus origin allowlist, host and port config, and structured logs.
 - [ ] Verify `document_bodies` remains canonical and IndexedDB remains cache-only after the cutover.
 - [ ] Add integration coverage for note route load and editor mount.
 - [ ] Add websocket tests for authorized and unauthorized connections.
