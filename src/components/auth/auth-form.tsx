@@ -91,16 +91,24 @@ export function AuthForm({
           <SocialAuthButtons />
         </div>
 
-        <div className="mt-5 flex items-center justify-between gap-4 text-sm text-muted-foreground">
+        <div className="mt-5 space-y-3 text-sm text-muted-foreground">
+          <div className="flex items-center justify-between gap-4">
+            <p>
+              {altText}{" "}
+              <Link className="font-medium text-primary" href={altHref}>
+                {altLabel}
+              </Link>
+            </p>
+            <Link className="font-medium text-primary" href="/forgot-password">
+              Forgot password?
+            </Link>
+          </div>
           <p>
-            {altText}{" "}
-            <Link className="font-medium text-primary" href={altHref}>
-              {altLabel}
+            Prefer passwordless sign-in?{" "}
+            <Link className="font-medium text-primary" href="/magic-link">
+              Use a magic link
             </Link>
           </p>
-          <Link className="font-medium text-primary" href="/forgot-password">
-            Forgot password?
-          </Link>
         </div>
       </CardContent>
     </Card>

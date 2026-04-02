@@ -120,3 +120,41 @@ export async function requestPasswordReset(
       "If that email exists, a password reset link has been sent to your inbox.",
   };
 }
+
+export async function requestMagicLink(
+  _prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const parsed = emailSchema.safeParse({
+    email: formData.get("email"),
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
+    };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { appUrl } = getServerEnv();
+  const callbackUrl = new URL("/auth/callback", appUrl);
+  callbackUrl.searchParams.set("next", "/app");
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email: parsed.data.email,
+    options: {
+      emailRedirectTo: callbackUrl.toString(),
+    },
+  });
+
+  if (error) {
+    return {
+      error: error.message,
+    };
+  }
+
+  return {
+    success:
+      "Check your inbox for a Memora magic link. Open it on this browser to complete sign-in.",
+  };
+}
