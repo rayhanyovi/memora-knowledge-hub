@@ -1,0 +1,75 @@
+"use client";
+
+import { useActionState } from "react";
+import Link from "next/link";
+
+import type { AuthActionState } from "@/src/actions/auth";
+import { Button } from "@/src/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/src/components/ui/card";
+import { Input } from "@/src/components/ui/input";
+import { Label } from "@/src/components/ui/label";
+
+const initialState: AuthActionState = {};
+
+interface ForgotPasswordFormProps {
+  action: (
+    state: AuthActionState,
+    payload: FormData,
+  ) => Promise<AuthActionState>;
+}
+
+export function ForgotPasswordForm({ action }: ForgotPasswordFormProps) {
+  const [state, formAction, isPending] = useActionState(action, initialState);
+
+  return (
+    <Card className="w-full max-w-md shadow-lg">
+      <CardHeader className="space-y-3">
+        <CardTitle>Reset your password</CardTitle>
+        <CardDescription>
+          Enter your email address and Memora will send you a recovery link.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form action={formAction} className="space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@memora.app"
+              required
+            />
+          </div>
+          {state.error ? (
+            <p className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {state.error}
+            </p>
+          ) : null}
+          {state.success ? (
+            <p className="rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-secondary-foreground">
+              {state.success}
+            </p>
+          ) : null}
+          <Button className="w-full" type="submit" disabled={isPending}>
+            {isPending ? "Sending link..." : "Send recovery link"}
+          </Button>
+        </form>
+
+        <p className="mt-5 text-sm text-muted-foreground">
+          Remembered your password?{" "}
+          <Link className="font-medium text-primary" href="/login">
+            Sign in
+          </Link>
+        </p>
+      </CardContent>
+    </Card>
+  );
+}

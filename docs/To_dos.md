@@ -27,8 +27,8 @@ Status legend:
 
 - [x] Build password signup and login entry pages.
 - [x] Build signout flow for the authenticated shell.
-- [ ] Add password reset request flow.
-- [ ] Add password reset confirmation and password update flow.
+- [x] Add password reset request flow.
+- [x] Add password reset confirmation and password update flow.
 - [ ] Add Google OAuth start flow from the auth UI.
 - [ ] Add `/auth/callback` to complete Google OAuth sign-in.
 - [ ] Add magic-link request flow from the auth UI.
