@@ -7,6 +7,12 @@ import { requireUser } from "@/src/lib/auth";
 import { requireDocumentEditor, requireWorkspaceEditor } from "@/src/lib/authz";
 import { ensureUserBootstrap } from "@/src/lib/bootstrap";
 import { getWorkspaceLandingDocumentId } from "@/src/lib/data/documents";
+import {
+  canArchiveDocumentSubtree,
+  collectDocumentSubtreeIds,
+  reorderSiblingDocumentPositions,
+  validateDocumentMove,
+} from "@/src/lib/document-tree";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
 function normalizeTitle(title: string) {
@@ -27,6 +33,7 @@ function normalizeCoverImagePath(coverImagePath: string) {
 type ReorderDirection = "up" | "down";
 type DocumentOrderRow = {
   id: string;
+  parent_id?: string | null;
   position: number;
   created_at: string;
   updated_at: string;
@@ -330,26 +337,17 @@ export async function reorderSiblingNote(
     currentDocument.workspace_id,
     currentDocument.parent_id,
   );
-  const currentIndex = orderedSiblings.findIndex(
-    (sibling) => sibling.id === currentDocument.id,
+  await writeSiblingPositions(
+    reorderSiblingDocumentPositions(
+      orderedSiblings.map((sibling) => ({
+        ...sibling,
+        parent_id: currentDocument.parent_id,
+      })),
+      currentDocument.id,
+      direction,
+    ),
+    user.id,
   );
-
-  if (currentIndex < 0) {
-    throw new Error("Document not found in sibling order.");
-  }
-
-  const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
-
-  if (targetIndex < 0 || targetIndex >= orderedSiblings.length) {
-    return;
-  }
-
-  [orderedSiblings[currentIndex], orderedSiblings[targetIndex]] = [
-    orderedSiblings[targetIndex],
-    orderedSiblings[currentIndex],
-  ];
-
-  await writeSiblingPositions(orderedSiblings, user.id);
 
   revalidatePath(`/app/${currentDocument.workspace_id}`);
   revalidatePath(`/app/${currentDocument.workspace_id}/notes/${documentId}`);
@@ -400,30 +398,16 @@ export async function moveDocument(
     };
   }
 
-  if (nextParentId) {
-    const targetDocument = workspaceDocuments.find(
-      (document) => document.id === nextParentId,
-    );
+  const moveValidationError = validateDocumentMove(
+    workspaceDocuments,
+    documentId,
+    nextParentId,
+  );
 
-    if (!targetDocument) {
-      return {
-        error: "Target parent note not found.",
-      };
-    }
-
-    let ancestorId: string | null = targetDocument.id;
-
-    while (ancestorId) {
-      if (ancestorId === documentId) {
-        return {
-          error: "A note cannot be moved into its own descendant.",
-        };
-      }
-
-      ancestorId =
-        workspaceDocuments.find((document) => document.id === ancestorId)?.parent_id ??
-        null;
-    }
+  if (moveValidationError) {
+    return {
+      error: moveValidationError,
+    };
   }
 
   const oldParentId = currentDocument.parent_id;
@@ -492,21 +476,9 @@ export async function archiveDocument(
     };
   }
 
-  const idsToArchive = new Set<string>([documentId]);
-  let changed = true;
+  const idsToArchive = collectDocumentSubtreeIds(workspaceDocuments, documentId);
 
-  while (changed) {
-    changed = false;
-
-    for (const document of workspaceDocuments) {
-      if (document.parent_id && idsToArchive.has(document.parent_id) && !idsToArchive.has(document.id)) {
-        idsToArchive.add(document.id);
-        changed = true;
-      }
-    }
-  }
-
-  if (workspaceDocuments.length === idsToArchive.size) {
+  if (!canArchiveDocumentSubtree(workspaceDocuments.length, idsToArchive.size)) {
     return {
       error: "Archive is blocked because the workspace must keep at least one active note.",
     };

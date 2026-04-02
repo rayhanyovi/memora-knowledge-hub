@@ -94,7 +94,7 @@ Status legend:
 - [x] Implement note icon updates.
 - [x] Implement note cover metadata updates.
 - [ ] Add empty, loading, and error states for tree and metadata mutations.
-- [ ] Add Vitest coverage for move validation, reorder validation, and archive rules.
+- [x] Add Vitest coverage for move validation, reorder validation, and archive rules.
 - [ ] Add Playwright coverage for nested note creation, rename, reorder, move, archive, and authorization boundaries.
 
 ## Phase 5: Blocksmith And Realtime Cutover
