@@ -9,25 +9,32 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/card";
-import type { WorkspaceRow } from "@/src/types/database";
-import type { WorkspaceMemberListItem } from "@/src/lib/data/workspaces";
+import type { WorkspaceRole, WorkspaceRow } from "@/src/types/database";
+import type {
+  WorkspaceInviteListItem,
+  WorkspaceMemberListItem,
+} from "@/src/lib/data/workspaces";
+import { CreateWorkspaceInviteForm } from "@/src/components/workspace/create-workspace-invite-form";
 import { WorkspaceMemberRoleForm } from "@/src/components/workspace/workspace-member-role-form";
 
 interface WorkspaceSettingsShellProps {
   workspace: WorkspaceRow;
   members: WorkspaceMemberListItem[];
   currentUserId: string;
+  currentUserRole: WorkspaceRole;
+  invites: WorkspaceInviteListItem[];
 }
 
 export function WorkspaceSettingsShell({
   workspace,
   members,
   currentUserId,
+  currentUserRole,
+  invites,
 }: WorkspaceSettingsShellProps) {
-  const currentUserRole =
-    members.find((member) => member.userId === currentUserId)?.role ?? "viewer";
   const canManageRoles =
     currentUserRole === "owner" || currentUserRole === "admin";
+  const canManageInvites = canManageRoles && workspace.type === "team";
 
   return (
     <main className="min-h-screen bg-background px-6 py-8 text-foreground sm:px-8">
@@ -60,8 +67,7 @@ export function WorkspaceSettingsShell({
               Workspace overview
             </CardTitle>
             <CardDescription>
-              These core workspace details are already live. Member management
-              and invite controls land here next.
+              Core workspace details, membership, and team sharing controls.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -83,6 +89,62 @@ export function WorkspaceSettingsShell({
             </div>
           </CardContent>
         </Card>
+
+        {workspace.type === "team" ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl">Invites</CardTitle>
+              <CardDescription>
+                Issue one-time invite links for new team members.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {canManageInvites ? (
+                <CreateWorkspaceInviteForm workspaceId={workspace.id} />
+              ) : (
+                <div className="rounded-xl border border-border bg-secondary/40 p-4 text-sm text-muted-foreground">
+                  Only owners and admins can issue new invites.
+                </div>
+              )}
+
+              <div className="space-y-3">
+                {invites.length ? (
+                  invites.map((invite) => {
+                    const expiresAt = new Intl.DateTimeFormat("en-US", {
+                      dateStyle: "medium",
+                    }).format(new Date(invite.expiresAt));
+
+                    return (
+                      <div
+                        key={invite.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/40 p-4"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{invite.email}</p>
+                          <p className="text-sm text-muted-foreground">
+                            Pending invite
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-medium capitalize">
+                            {invite.role}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Expires {expiresAt}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="rounded-xl border border-dashed border-border bg-secondary/20 p-4 text-sm text-muted-foreground">
+                    No pending invites yet.
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
 
         <Card>
           <CardHeader>

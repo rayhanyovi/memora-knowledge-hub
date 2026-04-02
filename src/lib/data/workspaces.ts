@@ -1,6 +1,7 @@
 import "server-only";
 
 import type {
+  WorkspaceInviteRole,
   WorkspaceRole,
   WorkspaceRow,
   WorkspaceType,
@@ -21,6 +22,14 @@ export interface WorkspaceMemberListItem {
   avatarUrl: string | null;
   role: WorkspaceRole;
   joinedAt: string;
+}
+
+export interface WorkspaceInviteListItem {
+  id: string;
+  email: string;
+  role: WorkspaceInviteRole;
+  expiresAt: string;
+  createdAt: string;
 }
 
 export async function getWorkspaceForUser(workspaceId: string) {
@@ -149,4 +158,26 @@ export async function listWorkspaceMembers(workspaceId: string) {
 
       return left.email.localeCompare(right.email);
     });
+}
+
+export async function listWorkspaceInvites(workspaceId: string) {
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("workspace_invites")
+    .select("id, email, role, expires_at, created_at")
+    .eq("workspace_id", workspaceId)
+    .is("accepted_at", null)
+    .order("created_at", { ascending: false });
+
+  if (error || !data?.length) {
+    return [] as WorkspaceInviteListItem[];
+  }
+
+  return data.map((invite) => ({
+    id: invite.id,
+    email: invite.email,
+    role: invite.role,
+    expiresAt: invite.expires_at,
+    createdAt: invite.created_at,
+  }));
 }

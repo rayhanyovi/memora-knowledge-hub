@@ -67,7 +67,7 @@ Status legend:
 - [x] Add the workspace settings route and shell.
 - [x] Add workspace member listing with role display.
 - [x] Add role update actions for owner and admin users.
-- [ ] Implement invite creation flow for owner and admin users.
+- [x] Implement invite creation flow for owner and admin users.
 - [ ] Add `/invite/[token]` invite acceptance route.
 - [ ] Enforce invite expiry, one-time consumption, and duplicate-membership handling.
 - [x] Extract shared authz helpers for `owner`, `admin`, `editor`, and `viewer` checks across Server Actions and realtime.
