@@ -89,7 +89,7 @@ Status legend:
 - [x] Implement reorder Server Actions for sibling notes.
 - [ ] Implement drag-and-drop reorder UI in the sidebar.
 - [x] Implement move flow across parents with circular ancestry protection.
-- [ ] Implement archive flow with `archived_at`.
+- [x] Implement archive flow with `archived_at`.
 - [ ] Implement restore flow or explicitly document a no-restore archived-note policy in the UI and actions.
 - [ ] Implement note icon updates.
 - [ ] Implement note cover metadata updates.

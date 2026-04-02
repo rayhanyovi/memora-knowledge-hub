@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { BlockEditor, type PageReference } from "@blocksmith/editor";
 import { useRouter } from "next/navigation";
 
-import { moveDocument, renameDocument } from "@/src/actions/documents";
+import { archiveDocument, moveDocument, renameDocument } from "@/src/actions/documents";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { createMemoraKickoffPersistenceAdapter } from "@/src/lib/blocksmith/persistence";
@@ -36,6 +36,7 @@ export function NoteEditor({
   const [draftParentId, setDraftParentId] = useState(parentId ?? "");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const persistence = useMemo(
     () => createMemoraKickoffPersistenceAdapter(workspaceId),
@@ -85,6 +86,24 @@ export function NoteEditor({
     });
   };
 
+  const commitArchive = () => {
+    startTransition(async () => {
+      const result = await archiveDocument(documentId);
+
+      if (result.error) {
+        setArchiveError(result.error);
+        return;
+      }
+
+      setArchiveError(null);
+
+      if (result.redirectTo) {
+        router.push(result.redirectTo);
+        router.refresh();
+      }
+    });
+  };
+
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="border-b border-border bg-background/95 px-6 py-5 backdrop-blur">
@@ -120,6 +139,15 @@ export function NoteEditor({
             <Button type="button" variant="outline" onClick={commitMove} disabled={isPending}>
               Move note
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={commitArchive}
+              disabled={isPending}
+              className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              Archive note
+            </Button>
           </div>
           <Input
             className="h-auto border-0 px-0 py-0 text-3xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
@@ -138,6 +166,7 @@ export function NoteEditor({
             <span>{isPending ? "Saving changes..." : "Metadata saved to Supabase"}</span>
             {saveError ? <span className="text-destructive">{saveError}</span> : null}
             {moveError ? <span className="text-destructive">{moveError}</span> : null}
+            {archiveError ? <span className="text-destructive">{archiveError}</span> : null}
           </div>
         </div>
       </div>

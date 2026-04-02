@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/src/lib/auth";
 import { requireDocumentEditor, requireWorkspaceEditor } from "@/src/lib/authz";
 import { ensureUserBootstrap } from "@/src/lib/bootstrap";
+import { getWorkspaceLandingDocumentId } from "@/src/lib/data/documents";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
 function normalizeTitle(title: string) {
@@ -20,6 +21,11 @@ type DocumentOrderRow = {
   created_at: string;
   updated_at: string;
 };
+
+interface DocumentActionResult {
+  error: string | null;
+  redirectTo?: string;
+}
 
 async function getNextSiblingPosition(
   workspaceId: string,
@@ -373,5 +379,91 @@ export async function moveDocument(
 
   return {
     error: null,
+  };
+}
+
+export async function archiveDocument(
+  documentId: string,
+): Promise<DocumentActionResult> {
+  const user = await requireUser();
+  await requireDocumentEditor(documentId, user.id);
+
+  const supabase = await createServerSupabaseClient();
+  const { data: currentDocument, error: currentDocumentError } = await supabase
+    .from("documents")
+    .select("id, workspace_id")
+    .eq("id", documentId)
+    .is("archived_at", null)
+    .single();
+
+  if (currentDocumentError) {
+    return {
+      error: currentDocumentError.message,
+    };
+  }
+
+  const { data: workspaceDocuments, error: workspaceDocumentsError } = await supabase
+    .from("documents")
+    .select("id, parent_id")
+    .eq("workspace_id", currentDocument.workspace_id)
+    .is("archived_at", null);
+
+  if (workspaceDocumentsError || !workspaceDocuments?.length) {
+    return {
+      error:
+        workspaceDocumentsError?.message ?? "Unable to inspect the workspace notes.",
+    };
+  }
+
+  const idsToArchive = new Set<string>([documentId]);
+  let changed = true;
+
+  while (changed) {
+    changed = false;
+
+    for (const document of workspaceDocuments) {
+      if (document.parent_id && idsToArchive.has(document.parent_id) && !idsToArchive.has(document.id)) {
+        idsToArchive.add(document.id);
+        changed = true;
+      }
+    }
+  }
+
+  if (workspaceDocuments.length === idsToArchive.size) {
+    return {
+      error: "Archive is blocked because the workspace must keep at least one active note.",
+    };
+  }
+
+  const { error: archiveError } = await supabase
+    .from("documents")
+    .update({
+      archived_at: new Date().toISOString(),
+      updated_by: user.id,
+    })
+    .in("id", [...idsToArchive]);
+
+  if (archiveError) {
+    return {
+      error: archiveError.message,
+    };
+  }
+
+  const redirectDocumentId = await getWorkspaceLandingDocumentId(
+    currentDocument.workspace_id,
+  );
+
+  if (!redirectDocumentId) {
+    return {
+      error: "Unable to resolve the next active note after archiving.",
+    };
+  }
+
+  revalidatePath(`/app/${currentDocument.workspace_id}`);
+  revalidatePath(`/app/${currentDocument.workspace_id}/notes/${documentId}`);
+
+  return {
+    error: null,
+    redirectTo: `/app/${currentDocument.workspace_id}/notes/${redirectDocumentId}`,
   };
 }
