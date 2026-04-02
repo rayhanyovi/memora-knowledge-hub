@@ -5,6 +5,11 @@ import Link from "next/link";
 
 import type { AuthActionState } from "@/src/actions/auth";
 import { buildNextHref } from "@/src/lib/auth-routing";
+import {
+  formatMissingEnvMessage,
+  getPublicEnv,
+  PUBLIC_SUPABASE_ENV_KEYS,
+} from "@/src/lib/env";
 import { Button } from "@/src/components/ui/button";
 import {
   Card,
@@ -28,6 +33,17 @@ interface ForgotPasswordFormProps {
 
 export function ForgotPasswordForm({ action, next }: ForgotPasswordFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const env = getPublicEnv();
+  const authConfigError = env.isSupabaseConfigured
+    ? null
+    : formatMissingEnvMessage(
+        "Memora authentication",
+        env.missingKeys.filter((key) =>
+          PUBLIC_SUPABASE_ENV_KEYS.includes(
+            key as (typeof PUBLIC_SUPABASE_ENV_KEYS)[number],
+          ),
+        ),
+      );
 
   return (
     <Card className="w-full max-w-md shadow-lg">
@@ -39,6 +55,11 @@ export function ForgotPasswordForm({ action, next }: ForgotPasswordFormProps) {
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-5">
+          {authConfigError ? (
+            <p className="rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-secondary-foreground">
+              {authConfigError}
+            </p>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -47,6 +68,7 @@ export function ForgotPasswordForm({ action, next }: ForgotPasswordFormProps) {
               type="email"
               autoComplete="email"
               placeholder="you@memora.app"
+              disabled={!!authConfigError || isPending}
               required
             />
           </div>
@@ -60,7 +82,11 @@ export function ForgotPasswordForm({ action, next }: ForgotPasswordFormProps) {
               {state.success}
             </p>
           ) : null}
-          <Button className="w-full" type="submit" disabled={isPending}>
+          <Button
+            className="w-full"
+            type="submit"
+            disabled={!!authConfigError || isPending}
+          >
             {isPending ? "Sending link..." : "Send recovery link"}
           </Button>
         </form>

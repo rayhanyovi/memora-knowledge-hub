@@ -12,6 +12,13 @@ export interface HocuspocusQueryClient {
 }
 
 let databasePool: Pool | undefined;
+const noopQueryClient: HocuspocusQueryClient = {
+  async query() {
+    return {
+      rows: [],
+    };
+  },
+};
 
 export function getHocuspocusDatabaseClient(): HocuspocusQueryClient {
   if (databasePool) {
@@ -19,6 +26,10 @@ export function getHocuspocusDatabaseClient(): HocuspocusQueryClient {
   }
 
   const env = getHocuspocusServerEnv();
+
+  if (!env.isDatabaseConfigured) {
+    return noopQueryClient;
+  }
 
   databasePool = new Pool({
     connectionString: env.databaseUrl,

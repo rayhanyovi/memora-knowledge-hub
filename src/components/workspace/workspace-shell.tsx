@@ -85,29 +85,35 @@ export function WorkspaceShell({
         </div>
 
         <nav className="space-y-1 border-b border-sidebar-border px-3 py-3">
-          {workspaces.map((item) => {
-            const isActive = item.id === workspace.id;
+          {workspaces.length ? (
+            workspaces.map((item) => {
+              const isActive = item.id === workspace.id;
 
-            return (
-              <Link
-                key={item.id}
-                href={`/app/${item.id}`}
-                className={cn(
-                  "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors",
-                  isActive
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                )}
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{item.name}</span>
-                  <span className="block text-xs opacity-80">
-                    {item.type === "personal" ? "Personal" : "Team"} · {item.role}
+              return (
+                <Link
+                  key={item.id}
+                  href={`/app/${item.id}`}
+                  className={cn(
+                    "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors",
+                    isActive
+                      ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{item.name}</span>
+                    <span className="block text-xs opacity-80">
+                      {item.type === "personal" ? "Personal" : "Team"} · {item.role}
+                    </span>
                   </span>
-                </span>
-              </Link>
-            );
-          })}
+                </Link>
+              );
+            })
+          ) : (
+            <div className="rounded-xl border border-dashed border-sidebar-border px-3 py-3 text-sm text-muted-foreground">
+              Workspace navigation is empty right now.
+            </div>
+          )}
         </nav>
 
         <div className="flex items-center justify-between border-b border-sidebar-border px-5 py-4">
@@ -125,11 +131,17 @@ export function WorkspaceShell({
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
-          <WorkspaceNoteTree
-            workspaceId={workspace.id}
-            documents={documents}
-            activeDocumentId={activeDocument.id}
-          />
+          {documents.length ? (
+            <WorkspaceNoteTree
+              workspaceId={workspace.id}
+              documents={documents}
+              activeDocumentId={activeDocument.id}
+            />
+          ) : (
+            <div className="rounded-xl border border-dashed border-sidebar-border px-3 py-3 text-sm text-muted-foreground">
+              No active notes are available in this workspace yet.
+            </div>
+          )}
         </nav>
       </aside>
 

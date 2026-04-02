@@ -1,5 +1,6 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
+import { FallbackState } from "@/src/components/system/fallback-state";
 import { WorkspaceShell } from "@/src/components/workspace/workspace-shell";
 import { requireUser } from "@/src/lib/auth";
 import {
@@ -10,13 +11,13 @@ import {
   getWorkspaceForUser,
   listUserWorkspaces,
 } from "@/src/lib/data/workspaces";
+import { formatMissingEnvMessage, getServerEnv } from "@/src/lib/env";
 
 type NotePageDependencies = {
   getDocumentInWorkspace?: typeof getDocumentInWorkspace;
   getWorkspaceForUser?: typeof getWorkspaceForUser;
   listUserWorkspaces?: typeof listUserWorkspaces;
   listWorkspaceDocuments?: typeof listWorkspaceDocuments;
-  notFound?: typeof notFound;
   renderShell?: typeof WorkspaceShell;
   requireUser?: typeof requireUser;
 };
@@ -32,6 +33,25 @@ export async function renderNotePage(
   routeParams: Awaited<NotePageProps["params"]>,
   dependencies: NotePageDependencies = {},
 ) {
+  const env = getServerEnv();
+  if (!env.isSupabaseConfigured) {
+    return (
+      <FallbackState
+        eyebrow="Configuration"
+        title="The note route is unavailable"
+        description={formatMissingEnvMessage(
+          "The Supabase client layer",
+          env.missingKeys,
+        )}
+        details={env.missingKeys}
+        primaryAction={{
+          href: "/",
+          label: "Back to home",
+        }}
+      />
+    );
+  }
+
   const requireAuthenticatedUser = dependencies.requireUser ?? requireUser;
   const resolveWorkspace = dependencies.getWorkspaceForUser ?? getWorkspaceForUser;
   const resolveDocuments =
@@ -40,7 +60,6 @@ export async function renderNotePage(
     dependencies.getDocumentInWorkspace ?? getDocumentInWorkspace;
   const resolveUserWorkspaces =
     dependencies.listUserWorkspaces ?? listUserWorkspaces;
-  const notFoundHandler = dependencies.notFound ?? notFound;
   const Shell = dependencies.renderShell ?? WorkspaceShell;
   const user = await requireAuthenticatedUser();
   const { workspaceId, documentId } = routeParams;
@@ -52,9 +71,40 @@ export async function renderNotePage(
     resolveUserWorkspaces(user.id),
   ]);
 
-  if (!workspace || !activeDocument) {
-    notFoundHandler();
-    throw new Error("unreachable-not-found");
+  if (!workspace) {
+    return (
+      <FallbackState
+        eyebrow="Workspace"
+        title="Workspace not found"
+        description="This workspace is missing, inaccessible, or no longer available."
+        primaryAction={{
+          href: "/app",
+          label: "Back to app home",
+        }}
+      />
+    );
+  }
+
+  if (!activeDocument && documents.length > 0) {
+    redirect(`/app/${workspace.id}/notes/${documents[0].id}`);
+  }
+
+  if (!activeDocument) {
+    return (
+      <FallbackState
+        eyebrow="Notes"
+        title="No active note to open"
+        description="Memora could not find the requested note, and this workspace currently has no other active note to fall back to."
+        primaryAction={{
+          href: `/app/${workspace.id}/settings`,
+          label: "Open workspace settings",
+        }}
+        secondaryAction={{
+          href: "/app",
+          label: "Back to app home",
+        }}
+      />
+    );
   }
 
   return (

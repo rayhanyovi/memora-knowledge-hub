@@ -154,48 +154,54 @@ export function WorkspaceSettingsShell({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {members.map((member) => {
-              const label = member.displayName || member.email;
-              const joinedAt = new Intl.DateTimeFormat("en-US", {
-                dateStyle: "medium",
-              }).format(new Date(member.joinedAt));
+            {members.length ? (
+              members.map((member) => {
+                const label = member.displayName || member.email;
+                const joinedAt = new Intl.DateTimeFormat("en-US", {
+                  dateStyle: "medium",
+                }).format(new Date(member.joinedAt));
 
-              return (
-                <div
-                  key={member.userId}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/40 p-4"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">
-                      {label}
-                      {member.userId === currentUserId ? " (You)" : ""}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground">
-                      {member.email}
-                    </p>
-                  </div>
-
-                  {canManageRoles &&
-                  member.userId !== currentUserId &&
-                  member.role !== "owner" ? (
-                    <WorkspaceMemberRoleForm
-                      workspaceId={workspace.id}
-                      userId={member.userId}
-                      currentRole={member.role}
-                    />
-                  ) : (
-                    <div className="text-right">
-                      <p className="text-sm font-medium capitalize">
-                        {member.role}
+                return (
+                  <div
+                    key={member.userId}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/40 p-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">
+                        {label}
+                        {member.userId === currentUserId ? " (You)" : ""}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        Joined {joinedAt}
+                      <p className="truncate text-sm text-muted-foreground">
+                        {member.email}
                       </p>
                     </div>
-                  )}
-                </div>
-              );
-            })}
+
+                    {canManageRoles &&
+                    member.userId !== currentUserId &&
+                    member.role !== "owner" ? (
+                      <WorkspaceMemberRoleForm
+                        workspaceId={workspace.id}
+                        userId={member.userId}
+                        currentRole={member.role}
+                      />
+                    ) : (
+                      <div className="text-right">
+                        <p className="text-sm font-medium capitalize">
+                          {member.role}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Joined {joinedAt}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            ) : (
+              <div className="rounded-xl border border-dashed border-border bg-secondary/20 p-4 text-sm text-muted-foreground">
+                No workspace members are available to show yet.
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

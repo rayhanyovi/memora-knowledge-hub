@@ -5,6 +5,11 @@ import Link from "next/link";
 
 import type { AuthActionState } from "@/src/actions/auth";
 import { buildNextHref } from "@/src/lib/auth-routing";
+import {
+  formatMissingEnvMessage,
+  getPublicEnv,
+  PUBLIC_SUPABASE_ENV_KEYS,
+} from "@/src/lib/env";
 import { Button } from "@/src/components/ui/button";
 import {
   Card,
@@ -44,6 +49,17 @@ export function AuthForm({
   next,
 }: AuthFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
+  const env = getPublicEnv();
+  const authConfigError = env.isSupabaseConfigured
+    ? null
+    : formatMissingEnvMessage(
+        "Memora authentication",
+        env.missingKeys.filter((key) =>
+          PUBLIC_SUPABASE_ENV_KEYS.includes(
+            key as (typeof PUBLIC_SUPABASE_ENV_KEYS)[number],
+          ),
+        ),
+      );
 
   return (
     <Card className="w-full max-w-md shadow-lg">
@@ -54,6 +70,11 @@ export function AuthForm({
       <CardContent>
         <form action={formAction} className="space-y-5">
           {next ? <input type="hidden" name="next" value={next} /> : null}
+          {authConfigError ? (
+            <p className="rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-secondary-foreground">
+              {authConfigError}
+            </p>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -62,6 +83,7 @@ export function AuthForm({
               type="email"
               autoComplete="email"
               placeholder="you@memora.app"
+              disabled={!!authConfigError || isPending}
               required
             />
           </div>
@@ -73,6 +95,7 @@ export function AuthForm({
               type="password"
               autoComplete="current-password"
               placeholder="At least 8 characters"
+              disabled={!!authConfigError || isPending}
               required
             />
           </div>
@@ -86,7 +109,11 @@ export function AuthForm({
               {state.success}
             </p>
           ) : null}
-          <Button className="w-full" type="submit" disabled={isPending}>
+          <Button
+            className="w-full"
+            type="submit"
+            disabled={!!authConfigError || isPending}
+          >
             {isPending ? "Working..." : submitLabel}
           </Button>
         </form>

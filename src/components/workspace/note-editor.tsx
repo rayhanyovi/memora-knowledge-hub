@@ -19,6 +19,12 @@ import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { createMemoraRealtimePersistenceAdapter } from "@/src/lib/blocksmith/persistence";
 import { createMemoraFileUploadAdapter } from "@/src/lib/blocksmith/uploads";
+import {
+  formatMissingEnvMessage,
+  getPublicEnv,
+  PUBLIC_REALTIME_ENV_KEYS,
+  PUBLIC_SUPABASE_ENV_KEYS,
+} from "@/src/lib/env";
 import type { DocumentRow } from "@/src/types/database";
 
 interface NoteEditorProps {
@@ -59,9 +65,26 @@ export function NoteEditor({
   const [moveError, setMoveError] = useState<string | null>(null);
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const env = useMemo(() => getPublicEnv(), []);
+  const editorConfigError =
+    env.isSupabaseConfigured && env.isRealtimeConfigured
+      ? null
+      : formatMissingEnvMessage(
+          "The collaborative editor",
+          env.missingKeys.filter((key) =>
+            [...PUBLIC_SUPABASE_ENV_KEYS, ...PUBLIC_REALTIME_ENV_KEYS].includes(
+              key as
+                | (typeof PUBLIC_SUPABASE_ENV_KEYS)[number]
+                | (typeof PUBLIC_REALTIME_ENV_KEYS)[number],
+            ),
+          ),
+        );
   const persistence = useMemo(
-    () => createMemoraRealtimePersistenceAdapter(workspaceId),
-    [workspaceId],
+    () =>
+      editorConfigError
+        ? null
+        : createMemoraRealtimePersistenceAdapter(workspaceId),
+    [editorConfigError, workspaceId],
   );
   const fileUploadAdapter = useMemo(
     () => createMemoraFileUploadAdapter(workspaceId, documentId),
@@ -299,16 +322,22 @@ export function NoteEditor({
 
       <div className="flex-1 overflow-y-auto bg-muted/40 px-4 py-6 sm:px-6">
         <div className="mx-auto w-full max-w-5xl rounded-2xl border border-border bg-card px-4 py-6 shadow-sm sm:px-6">
-          <BlockEditor
-            documentId={documentId}
-            pageReferences={pageReferences}
-            persistence={persistence}
-            collaborationUser={collaborationUser}
-            fileUploadAdapter={fileUploadAdapter}
-            onNavigateToPage={(pageId) => {
-              router.push(`/app/${workspaceId}/notes/${pageId}`);
-            }}
-          />
+          {editorConfigError || !persistence ? (
+            <div className="rounded-2xl border border-dashed border-border bg-secondary/20 p-6 text-sm text-muted-foreground">
+              {editorConfigError}
+            </div>
+          ) : (
+            <BlockEditor
+              documentId={documentId}
+              pageReferences={pageReferences}
+              persistence={persistence}
+              collaborationUser={collaborationUser}
+              fileUploadAdapter={fileUploadAdapter}
+              onNavigateToPage={(pageId) => {
+                router.push(`/app/${workspaceId}/notes/${pageId}`);
+              }}
+            />
+          )}
         </div>
       </div>
     </div>

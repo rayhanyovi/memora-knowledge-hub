@@ -4,6 +4,11 @@ import { useState } from "react";
 
 import { Button } from "@/src/components/ui/button";
 import { normalizeNextPath } from "@/src/lib/auth-routing";
+import {
+  formatMissingEnvMessage,
+  getPublicEnv,
+  PUBLIC_SUPABASE_ENV_KEYS,
+} from "@/src/lib/env";
 import { createBrowserSupabaseClient } from "@/src/lib/supabase/browser";
 
 interface SocialAuthButtonsProps {
@@ -13,8 +18,24 @@ interface SocialAuthButtonsProps {
 export function SocialAuthButtons({ next }: SocialAuthButtonsProps) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const env = getPublicEnv();
+  const authConfigError = env.isSupabaseConfigured
+    ? null
+    : formatMissingEnvMessage(
+        "Google sign-in",
+        env.missingKeys.filter((key) =>
+          PUBLIC_SUPABASE_ENV_KEYS.includes(
+            key as (typeof PUBLIC_SUPABASE_ENV_KEYS)[number],
+          ),
+        ),
+      );
 
   const onGoogleSignIn = async () => {
+    if (authConfigError) {
+      setError(authConfigError);
+      return;
+    }
+
     setError(null);
     setIsPending(true);
 
@@ -50,7 +71,7 @@ export function SocialAuthButtons({ next }: SocialAuthButtonsProps) {
         className="w-full"
         type="button"
         variant="outline"
-        disabled={isPending}
+        disabled={!!authConfigError || isPending}
         onClick={onGoogleSignIn}
       >
         {isPending ? "Redirecting to Google..." : "Continue with Google"}

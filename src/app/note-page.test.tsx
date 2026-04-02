@@ -20,12 +20,14 @@ describe("NotePage", () => {
       </div>
     ),
   );
-  const notFound = vi.fn(() => {
-    throw new Error("NEXT_NOT_FOUND");
-  });
 
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
+    process.env.NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL = "ws://127.0.0.1:1234";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.APP_URL = "http://localhost:3000";
 
     requireUser.mockResolvedValue({
       id: "user-1",
@@ -77,7 +79,6 @@ describe("NotePage", () => {
         listWorkspaceDocuments,
         getDocumentInWorkspace,
         listUserWorkspaces,
-        notFound,
         renderShell,
       },
     );
@@ -97,27 +98,54 @@ describe("NotePage", () => {
     expect(listUserWorkspaces).toHaveBeenCalledWith("user-1");
   });
 
-  it("delegates to notFound when the workspace or document cannot be loaded", async () => {
+  it("renders a fallback state when the workspace has no active notes to open", async () => {
     getDocumentInWorkspace.mockResolvedValue(null);
+    listWorkspaceDocuments.mockResolvedValue([]);
 
-    await expect(
-      renderNotePage(
-        {
-          workspaceId: "workspace-1",
-          documentId: "missing-document",
-        },
-        {
-          requireUser,
-          getWorkspaceForUser,
-          listWorkspaceDocuments,
-          getDocumentInWorkspace,
-          listUserWorkspaces,
-          notFound,
-          renderShell,
-        },
-      ),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
+    const ui = await renderNotePage(
+      {
+        workspaceId: "workspace-1",
+        documentId: "missing-document",
+      },
+      {
+        requireUser,
+        getWorkspaceForUser,
+        listWorkspaceDocuments,
+        getDocumentInWorkspace,
+        listUserWorkspaces,
+        renderShell,
+      },
+    );
 
-    expect(notFound).toHaveBeenCalledTimes(1);
+    render(ui);
+
+    expect(screen.getByText("No active note to open").textContent).toBe(
+      "No active note to open",
+    );
+  });
+
+  it("renders a fallback state when the workspace cannot be loaded", async () => {
+    getWorkspaceForUser.mockResolvedValue(null);
+
+    const ui = await renderNotePage(
+      {
+        workspaceId: "missing-workspace",
+        documentId: "document-1",
+      },
+      {
+        requireUser,
+        getWorkspaceForUser,
+        listWorkspaceDocuments,
+        getDocumentInWorkspace,
+        listUserWorkspaces,
+        renderShell,
+      },
+    );
+
+    render(ui);
+
+    expect(screen.getByText("Workspace not found").textContent).toBe(
+      "Workspace not found",
+    );
   });
 });

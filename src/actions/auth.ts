@@ -4,7 +4,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { normalizeNextPath } from "@/src/lib/auth-routing";
-import { getServerEnv } from "@/src/lib/env";
+import {
+  formatMissingEnvMessage,
+  getServerEnv,
+  PUBLIC_SUPABASE_ENV_KEYS,
+} from "@/src/lib/env";
 import { getEmailDomain, logMemoraEvent } from "@/src/lib/logger";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
@@ -24,10 +28,35 @@ const emailSchema = z.object({
   email: z.email("Please enter a valid email address."),
 });
 
+function getAuthEnvErrorMessage() {
+  const env = getServerEnv();
+
+  if (env.isSupabaseConfigured) {
+    return null;
+  }
+
+  return formatMissingEnvMessage(
+    "Memora authentication",
+    env.missingKeys.filter((key) =>
+      PUBLIC_SUPABASE_ENV_KEYS.includes(
+        key as (typeof PUBLIC_SUPABASE_ENV_KEYS)[number],
+      ),
+    ),
+  );
+}
+
 export async function signInWithEmailPassword(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const authEnvError = getAuthEnvErrorMessage();
+
+  if (authEnvError) {
+    return {
+      error: authEnvError,
+    };
+  }
+
   const parsed = authSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -66,6 +95,14 @@ export async function signUpWithEmailPassword(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const authEnvError = getAuthEnvErrorMessage();
+
+  if (authEnvError) {
+    return {
+      error: authEnvError,
+    };
+  }
+
   const parsed = authSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -112,6 +149,10 @@ export async function signUpWithEmailPassword(
 }
 
 export async function signOut() {
+  if (getAuthEnvErrorMessage()) {
+    redirect("/login");
+  }
+
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
@@ -127,6 +168,14 @@ export async function requestPasswordReset(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const authEnvError = getAuthEnvErrorMessage();
+
+  if (authEnvError) {
+    return {
+      error: authEnvError,
+    };
+  }
+
   const parsed = emailSchema.safeParse({
     email: formData.get("email"),
   });
@@ -169,6 +218,14 @@ export async function requestMagicLink(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const authEnvError = getAuthEnvErrorMessage();
+
+  if (authEnvError) {
+    return {
+      error: authEnvError,
+    };
+  }
+
   const parsed = emailSchema.safeParse({
     email: formData.get("email"),
   });

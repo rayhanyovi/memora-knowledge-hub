@@ -12,12 +12,31 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/card";
+import {
+  formatMissingEnvMessage,
+  getPublicEnv,
+  PUBLIC_SUPABASE_ENV_KEYS,
+} from "@/src/lib/env";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
 import { createBrowserSupabaseClient } from "@/src/lib/supabase/browser";
 
 export function ResetPasswordForm() {
-  const supabase = useMemo(() => createBrowserSupabaseClient(), []);
+  const env = useMemo(() => getPublicEnv(), []);
+  const authConfigError = env.isSupabaseConfigured
+    ? null
+    : formatMissingEnvMessage(
+        "Memora authentication",
+        env.missingKeys.filter((key) =>
+          PUBLIC_SUPABASE_ENV_KEYS.includes(
+            key as (typeof PUBLIC_SUPABASE_ENV_KEYS)[number],
+          ),
+        ),
+      );
+  const supabase = useMemo(
+    () => (authConfigError ? null : createBrowserSupabaseClient()),
+    [authConfigError],
+  );
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isReady, setIsReady] = useState(false);
@@ -26,6 +45,10 @@ export function ResetPasswordForm() {
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!supabase) {
+      return;
+    }
+
     let isMounted = true;
 
     void supabase.auth.getSession().then(({ data }) => {
@@ -60,6 +83,11 @@ export function ResetPasswordForm() {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (!supabase) {
+      setError(authConfigError ?? "Authentication is not configured yet.");
+      return;
+    }
 
     if (password.length < 8) {
       setError("Password must be at least 8 characters long.");
@@ -101,6 +129,11 @@ export function ResetPasswordForm() {
       </CardHeader>
       <CardContent>
         <form className="space-y-5" onSubmit={onSubmit}>
+          {authConfigError ? (
+            <p className="rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-secondary-foreground">
+              {authConfigError}
+            </p>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="password">New password</Label>
             <Input
@@ -111,7 +144,7 @@ export function ResetPasswordForm() {
               placeholder="At least 8 characters"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              disabled={!isReady || isPending}
+              disabled={!!authConfigError || !isReady || isPending}
               required
             />
           </div>
@@ -125,7 +158,7 @@ export function ResetPasswordForm() {
               placeholder="Repeat your new password"
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
-              disabled={!isReady || isPending}
+              disabled={!!authConfigError || !isReady || isPending}
               required
             />
           </div>
@@ -139,7 +172,11 @@ export function ResetPasswordForm() {
               {success}
             </p>
           ) : null}
-          <Button className="w-full" type="submit" disabled={!isReady || isPending}>
+          <Button
+            className="w-full"
+            type="submit"
+            disabled={!!authConfigError || !isReady || isPending}
+          >
             {isPending ? "Updating password..." : "Update password"}
           </Button>
         </form>

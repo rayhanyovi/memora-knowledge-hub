@@ -16,6 +16,13 @@ export async function updateSession(request: NextRequest) {
   const env = getPublicEnv();
   let response = NextResponse.next();
 
+  if (!env.isSupabaseConfigured) {
+    return {
+      response,
+      isAuthenticated: false,
+    } satisfies SessionUpdateResult;
+  }
+
   const supabase = createServerClient<Database, "public">(
     env.supabaseUrl,
     env.supabaseAnonKey,
