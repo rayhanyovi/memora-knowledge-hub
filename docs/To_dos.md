@@ -114,7 +114,7 @@ Status legend:
 - [x] Implement debounced `onStoreDocument` back into `document_bodies`.
 - [x] Add Hocuspocus origin allowlist, host and port config, and structured logs.
 - [x] Verify `document_bodies` remains canonical and IndexedDB remains cache-only after the cutover.
-- [ ] Add integration coverage for note route load and editor mount.
+- [x] Add integration coverage for note route load and editor mount.
 - [x] Add websocket tests for authorized and unauthorized connections.
 - [ ] Add Playwright multi-browser collaboration smoke coverage.
 - [ ] Verify note body survives Hocuspocus restart and reloads from Postgres.

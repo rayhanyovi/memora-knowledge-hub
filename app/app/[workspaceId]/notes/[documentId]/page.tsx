@@ -11,6 +11,16 @@ import {
   listUserWorkspaces,
 } from "@/src/lib/data/workspaces";
 
+type NotePageDependencies = {
+  getDocumentInWorkspace?: typeof getDocumentInWorkspace;
+  getWorkspaceForUser?: typeof getWorkspaceForUser;
+  listUserWorkspaces?: typeof listUserWorkspaces;
+  listWorkspaceDocuments?: typeof listWorkspaceDocuments;
+  notFound?: typeof notFound;
+  renderShell?: typeof WorkspaceShell;
+  requireUser?: typeof requireUser;
+};
+
 interface NotePageProps {
   params: Promise<{
     workspaceId: string;
@@ -18,23 +28,37 @@ interface NotePageProps {
   }>;
 }
 
-export default async function NotePage({ params }: NotePageProps) {
-  const user = await requireUser();
-  const { workspaceId, documentId } = await params;
+export async function renderNotePage(
+  routeParams: Awaited<NotePageProps["params"]>,
+  dependencies: NotePageDependencies = {},
+) {
+  const requireAuthenticatedUser = dependencies.requireUser ?? requireUser;
+  const resolveWorkspace = dependencies.getWorkspaceForUser ?? getWorkspaceForUser;
+  const resolveDocuments =
+    dependencies.listWorkspaceDocuments ?? listWorkspaceDocuments;
+  const resolveDocument =
+    dependencies.getDocumentInWorkspace ?? getDocumentInWorkspace;
+  const resolveUserWorkspaces =
+    dependencies.listUserWorkspaces ?? listUserWorkspaces;
+  const notFoundHandler = dependencies.notFound ?? notFound;
+  const Shell = dependencies.renderShell ?? WorkspaceShell;
+  const user = await requireAuthenticatedUser();
+  const { workspaceId, documentId } = routeParams;
 
   const [workspace, documents, activeDocument, workspaces] = await Promise.all([
-    getWorkspaceForUser(workspaceId),
-    listWorkspaceDocuments(workspaceId),
-    getDocumentInWorkspace(workspaceId, documentId),
-    listUserWorkspaces(user.id),
+    resolveWorkspace(workspaceId),
+    resolveDocuments(workspaceId),
+    resolveDocument(workspaceId, documentId),
+    resolveUserWorkspaces(user.id),
   ]);
 
   if (!workspace || !activeDocument) {
-    notFound();
+    notFoundHandler();
+    throw new Error("unreachable-not-found");
   }
 
   return (
-    <WorkspaceShell
+    <Shell
       workspace={workspace}
       workspaces={workspaces}
       documents={documents}
@@ -48,4 +72,8 @@ export default async function NotePage({ params }: NotePageProps) {
       }}
     />
   );
+}
+
+export default async function NotePage({ params }: NotePageProps) {
+  return renderNotePage(await params);
 }
