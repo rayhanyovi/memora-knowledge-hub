@@ -149,6 +149,9 @@ export function NoteEditor({
               Archive note
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Archive hides this entire note subtree. Restore is not available in v1.
+          </p>
           <Input
             className="h-auto border-0 px-0 py-0 text-3xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
             value={draftTitle}
