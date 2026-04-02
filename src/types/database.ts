@@ -130,6 +130,7 @@ export type Database = {
           id: string;
           workspace_id: string;
           parent_id: string | null;
+          position: number;
           title: string;
           icon: string | null;
           cover_image_path: string | null;
@@ -143,6 +144,7 @@ export type Database = {
           id?: string;
           workspace_id: string;
           parent_id?: string | null;
+          position?: number;
           title?: string;
           icon?: string | null;
           cover_image_path?: string | null;
@@ -156,6 +158,7 @@ export type Database = {
           id?: string;
           workspace_id?: string;
           parent_id?: string | null;
+          position?: number;
           title?: string;
           icon?: string | null;
           cover_image_path?: string | null;
