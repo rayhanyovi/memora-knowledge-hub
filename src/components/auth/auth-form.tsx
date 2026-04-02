@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/src/components/ui/card";
+import { SocialAuthButtons } from "@/src/components/auth/social-auth-buttons";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
 
@@ -85,6 +86,10 @@ export function AuthForm({
             {isPending ? "Working..." : submitLabel}
           </Button>
         </form>
+
+        <div className="mt-5">
+          <SocialAuthButtons />
+        </div>
 
         <div className="mt-5 flex items-center justify-between gap-4 text-sm text-muted-foreground">
           <p>
