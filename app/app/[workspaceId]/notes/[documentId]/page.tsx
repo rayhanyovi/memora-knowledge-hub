@@ -4,7 +4,7 @@ import { WorkspaceShell } from "@/src/components/workspace/workspace-shell";
 import { requireUser } from "@/src/lib/auth";
 import {
   getDocumentInWorkspace,
-  listWorkspaceRootDocuments,
+  listWorkspaceDocuments,
 } from "@/src/lib/data/documents";
 import {
   getWorkspaceForUser,
@@ -24,7 +24,7 @@ export default async function NotePage({ params }: NotePageProps) {
 
   const [workspace, documents, activeDocument, workspaces] = await Promise.all([
     getWorkspaceForUser(workspaceId),
-    listWorkspaceRootDocuments(workspaceId),
+    listWorkspaceDocuments(workspaceId),
     getDocumentInWorkspace(workspaceId, documentId),
     listUserWorkspaces(user.id),
   ]);

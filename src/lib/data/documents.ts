@@ -3,7 +3,7 @@ import "server-only";
 import type { DocumentRow } from "@/src/types/database";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
-export async function listWorkspaceRootDocuments(workspaceId: string) {
+export async function listWorkspaceDocuments(workspaceId: string) {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("documents")
@@ -11,7 +11,6 @@ export async function listWorkspaceRootDocuments(workspaceId: string) {
       "id, workspace_id, parent_id, title, icon, cover_image_path, created_by, updated_by, archived_at, created_at, updated_at",
     )
     .eq("workspace_id", workspaceId)
-    .is("parent_id", null)
     .is("archived_at", null)
     .order("position", { ascending: true })
     .order("updated_at", { ascending: false });
