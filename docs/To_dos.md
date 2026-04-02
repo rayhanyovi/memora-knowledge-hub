@@ -37,7 +37,7 @@ Status legend:
 - [x] Refresh auth cookies in `proxy.ts` and pass the refreshed session through app routes safely.
 - [x] Harden route protection for `/login`, `/signup`, `/auth/callback`, `/app`, and `/invite/[token]`.
 - [x] Add claims-validated protected-route checks where v1 auth decisions depend on verified identity.
-- [ ] Add Vitest coverage for auth helpers and redirect logic.
+- [x] Add Vitest coverage for auth helpers and redirect logic.
 - [ ] Add Playwright coverage for password signup, password login, Google callback, magic-link callback, and signout.
 
 ## Phase 2: Database And Storage Foundation
