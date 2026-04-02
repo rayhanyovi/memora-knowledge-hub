@@ -21,6 +21,7 @@ function parsePort(rawPort: string) {
 export function getHocuspocusServerEnv() {
   return {
     appUrl: readRequired("APP_URL"),
+    databaseUrl: readRequired("SUPABASE_DB_URL"),
     host: process.env.HOCUSPOCUS_HOST ?? "0.0.0.0",
     port: parsePort(process.env.HOCUSPOCUS_PORT ?? "1234"),
     allowedOrigins: readRequired("HOCUSPOCUS_ALLOWED_ORIGINS")

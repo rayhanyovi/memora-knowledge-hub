@@ -110,7 +110,7 @@ Status legend:
 - [x] Parse and validate realtime room names in the format `workspace/{workspaceId}/document/{documentId}`.
 - [x] Authenticate websocket connections with the Supabase session token.
 - [x] Enforce workspace membership and document access checks inside the realtime server.
-- [ ] Implement `onLoadDocument` from `document_bodies`.
+- [x] Implement `onLoadDocument` from `document_bodies`.
 - [ ] Implement debounced `onStoreDocument` back into `document_bodies`.
 - [ ] Add Hocuspocus origin allowlist, host and port config, and structured logs.
 - [ ] Verify `document_bodies` remains canonical and IndexedDB remains cache-only after the cutover.
