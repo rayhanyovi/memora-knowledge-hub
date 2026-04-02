@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, LogOut, Plus } from "lucide-react";
+import { FileText, LogOut, Plus, Settings } from "lucide-react";
 import type { PageReference } from "@blocksmith/editor";
 
 import { signOut } from "@/src/actions/auth";
@@ -47,11 +47,18 @@ export function WorkspaceShell({
               </h1>
               <p className="text-sm text-muted-foreground">{userEmail}</p>
             </div>
-            <form action={signOut}>
-              <Button variant="ghost" size="icon" type="submit" aria-label="Sign out">
-                <LogOut className="size-4" />
+            <div className="flex items-center gap-1">
+              <Button asChild variant="ghost" size="icon">
+                <Link href={`/app/${workspace.id}/settings`} aria-label="Workspace settings">
+                  <Settings className="size-4" />
+                </Link>
               </Button>
-            </form>
+              <form action={signOut}>
+                <Button variant="ghost" size="icon" type="submit" aria-label="Sign out">
+                  <LogOut className="size-4" />
+                </Button>
+              </form>
+            </div>
           </div>
         </div>
 

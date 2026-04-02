@@ -64,7 +64,7 @@ Status legend:
 - [x] Add Vitest coverage to prove bootstrap is idempotent.
 - [x] Build the workspace switcher UI.
 - [x] Implement team workspace creation flow.
-- [ ] Add the workspace settings route and shell.
+- [x] Add the workspace settings route and shell.
 - [ ] Add workspace member listing with role display.
 - [ ] Add role update actions for owner and admin users.
 - [ ] Implement invite creation flow for owner and admin users.
