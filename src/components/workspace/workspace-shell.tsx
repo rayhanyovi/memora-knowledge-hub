@@ -230,6 +230,8 @@ export function WorkspaceShell({
           workspaceId={workspace.id}
           documentId={activeDocument.id}
           title={activeDocument.title}
+          parentId={activeDocument.parent_id}
+          documents={documents}
           pageReferences={pageReferences}
         />
       </main>

@@ -4,9 +4,11 @@ import { useMemo, useState, useTransition } from "react";
 import { BlockEditor, type PageReference } from "@blocksmith/editor";
 import { useRouter } from "next/navigation";
 
-import { renameDocument } from "@/src/actions/documents";
+import { moveDocument, renameDocument } from "@/src/actions/documents";
+import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { createMemoraKickoffPersistenceAdapter } from "@/src/lib/blocksmith/persistence";
+import type { DocumentRow } from "@/src/types/database";
 
 interface NoteEditorProps {
   workspaceName: string;
@@ -14,6 +16,8 @@ interface NoteEditorProps {
   workspaceId: string;
   documentId: string;
   title: string;
+  parentId: string | null;
+  documents: Pick<DocumentRow, "id" | "title" | "parent_id">[];
   pageReferences: PageReference[];
 }
 
@@ -23,16 +27,21 @@ export function NoteEditor({
   workspaceId,
   documentId,
   title,
+  parentId,
+  documents,
   pageReferences,
 }: NoteEditorProps) {
   const router = useRouter();
   const [draftTitle, setDraftTitle] = useState(title);
+  const [draftParentId, setDraftParentId] = useState(parentId ?? "");
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const persistence = useMemo(
     () => createMemoraKickoffPersistenceAdapter(workspaceId),
     [workspaceId],
   );
+  const moveTargets = documents.filter((document) => document.id !== documentId);
 
   const commitTitle = () => {
     const normalizedTitle = draftTitle.trim() || "Untitled";
@@ -56,6 +65,26 @@ export function NoteEditor({
     });
   };
 
+  const commitMove = () => {
+    const normalizedParentId = draftParentId || null;
+
+    if (normalizedParentId === (parentId ?? null)) {
+      return;
+    }
+
+    startTransition(async () => {
+      const result = await moveDocument(documentId, normalizedParentId);
+
+      if (result.error) {
+        setMoveError(result.error);
+        return;
+      }
+
+      setMoveError(null);
+      router.refresh();
+    });
+  };
+
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="border-b border-border bg-background/95 px-6 py-5 backdrop-blur">
@@ -66,6 +95,32 @@ export function NoteEditor({
           <p className="text-sm text-muted-foreground">
             {workspaceName}
           </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[220px] space-y-2">
+              <label
+                htmlFor="parent-note"
+                className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+              >
+                Parent note
+              </label>
+              <select
+                id="parent-note"
+                value={draftParentId}
+                onChange={(event) => setDraftParentId(event.target.value)}
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">Root level</option>
+                {moveTargets.map((document) => (
+                  <option key={document.id} value={document.id}>
+                    {document.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Button type="button" variant="outline" onClick={commitMove} disabled={isPending}>
+              Move note
+            </Button>
+          </div>
           <Input
             className="h-auto border-0 px-0 py-0 text-3xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
             value={draftTitle}
@@ -80,8 +135,9 @@ export function NoteEditor({
             aria-label="Document title"
           />
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <span>{isPending ? "Saving title..." : "Title saved to Supabase"}</span>
+            <span>{isPending ? "Saving changes..." : "Metadata saved to Supabase"}</span>
             {saveError ? <span className="text-destructive">{saveError}</span> : null}
+            {moveError ? <span className="text-destructive">{moveError}</span> : null}
           </div>
         </div>
       </div>

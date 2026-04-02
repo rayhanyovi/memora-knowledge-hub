@@ -14,6 +14,12 @@ function normalizeTitle(title: string) {
 }
 
 type ReorderDirection = "up" | "down";
+type DocumentOrderRow = {
+  id: string;
+  position: number;
+  created_at: string;
+  updated_at: string;
+};
 
 async function getNextSiblingPosition(
   workspaceId: string,
@@ -37,6 +43,62 @@ async function getNextSiblingPosition(
   }
 
   return (data?.position ?? -1) + 1;
+}
+
+async function listSiblingDocuments(
+  workspaceId: string,
+  parentId: string | null,
+) {
+  const supabase = await createServerSupabaseClient();
+  let siblingQuery = supabase
+    .from("documents")
+    .select("id, position, created_at, updated_at")
+    .eq("workspace_id", workspaceId)
+    .is("archived_at", null)
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true })
+    .order("updated_at", { ascending: false });
+
+  siblingQuery = parentId
+    ? siblingQuery.eq("parent_id", parentId)
+    : siblingQuery.is("parent_id", null);
+
+  const { data, error } = await siblingQuery;
+
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []) as DocumentOrderRow[];
+}
+
+async function writeSiblingPositions(
+  orderedSiblings: DocumentOrderRow[],
+  userId: string,
+) {
+  const supabase = await createServerSupabaseClient();
+  const updates = orderedSiblings
+    .map((sibling, index) => {
+      if (sibling.position === index) {
+        return null;
+      }
+
+      return supabase
+        .from("documents")
+        .update({
+          position: index,
+          updated_by: userId,
+        })
+        .eq("id", sibling.id);
+    })
+    .filter((update) => update !== null);
+
+  const results = await Promise.all(updates);
+  const updateError = results.find((result) => result.error)?.error;
+
+  if (updateError) {
+    throw updateError;
+  }
 }
 
 export async function bootstrapUser() {
@@ -181,26 +243,10 @@ export async function reorderSiblingNote(
     throw documentError;
   }
 
-  let siblingQuery = supabase
-    .from("documents")
-    .select("id, position, created_at, updated_at")
-    .eq("workspace_id", currentDocument.workspace_id)
-    .is("archived_at", null)
-    .order("position", { ascending: true })
-    .order("created_at", { ascending: true })
-    .order("updated_at", { ascending: false });
-
-  siblingQuery = currentDocument.parent_id
-    ? siblingQuery.eq("parent_id", currentDocument.parent_id)
-    : siblingQuery.is("parent_id", null);
-
-  const { data: siblings, error: siblingError } = await siblingQuery;
-
-  if (siblingError || !siblings?.length) {
-    throw siblingError ?? new Error("Unable to load sibling documents.");
-  }
-
-  const orderedSiblings = [...siblings];
+  const orderedSiblings = await listSiblingDocuments(
+    currentDocument.workspace_id,
+    currentDocument.parent_id,
+  );
   const currentIndex = orderedSiblings.findIndex(
     (sibling) => sibling.id === currentDocument.id,
   );
@@ -220,29 +266,112 @@ export async function reorderSiblingNote(
     orderedSiblings[currentIndex],
   ];
 
-  const updates = orderedSiblings
-    .map((sibling, index) => {
-      if (sibling.position === index) {
-        return null;
-      }
-
-      return supabase
-        .from("documents")
-        .update({
-          position: index,
-          updated_by: user.id,
-        })
-        .eq("id", sibling.id);
-    })
-    .filter((update) => update !== null);
-
-  const results = await Promise.all(updates);
-  const updateError = results.find((result) => result.error)?.error;
-
-  if (updateError) {
-    throw updateError;
-  }
+  await writeSiblingPositions(orderedSiblings, user.id);
 
   revalidatePath(`/app/${currentDocument.workspace_id}`);
   revalidatePath(`/app/${currentDocument.workspace_id}/notes/${documentId}`);
+}
+
+export async function moveDocument(
+  documentId: string,
+  nextParentId: string | null,
+) {
+  const user = await requireUser();
+  await requireDocumentEditor(documentId, user.id);
+
+  const supabase = await createServerSupabaseClient();
+  const { data: currentDocument, error: currentDocumentError } = await supabase
+    .from("documents")
+    .select("id, workspace_id, parent_id")
+    .eq("id", documentId)
+    .is("archived_at", null)
+    .single();
+
+  if (currentDocumentError) {
+    return {
+      error: currentDocumentError.message,
+    };
+  }
+
+  if (nextParentId === documentId) {
+    return {
+      error: "A note cannot become its own parent.",
+    };
+  }
+
+  if (currentDocument.parent_id === nextParentId) {
+    return {
+      error: null,
+    };
+  }
+
+  const { data: workspaceDocuments, error: workspaceDocumentsError } = await supabase
+    .from("documents")
+    .select("id, parent_id")
+    .eq("workspace_id", currentDocument.workspace_id)
+    .is("archived_at", null);
+
+  if (workspaceDocumentsError) {
+    return {
+      error: workspaceDocumentsError.message,
+    };
+  }
+
+  if (nextParentId) {
+    const targetDocument = workspaceDocuments.find(
+      (document) => document.id === nextParentId,
+    );
+
+    if (!targetDocument) {
+      return {
+        error: "Target parent note not found.",
+      };
+    }
+
+    let ancestorId: string | null = targetDocument.id;
+
+    while (ancestorId) {
+      if (ancestorId === documentId) {
+        return {
+          error: "A note cannot be moved into its own descendant.",
+        };
+      }
+
+      ancestorId =
+        workspaceDocuments.find((document) => document.id === ancestorId)?.parent_id ??
+        null;
+    }
+  }
+
+  const oldParentId = currentDocument.parent_id;
+  const nextPosition = await getNextSiblingPosition(
+    currentDocument.workspace_id,
+    nextParentId,
+  );
+  const { error: moveError } = await supabase
+    .from("documents")
+    .update({
+      parent_id: nextParentId,
+      position: nextPosition,
+      updated_by: user.id,
+    })
+    .eq("id", documentId);
+
+  if (moveError) {
+    return {
+      error: moveError.message,
+    };
+  }
+
+  await writeSiblingPositions(
+    await listSiblingDocuments(currentDocument.workspace_id, oldParentId),
+    user.id,
+  );
+
+  revalidatePath(`/app/${currentDocument.workspace_id}`);
+  revalidatePath(`/app/${currentDocument.workspace_id}/notes/${documentId}`);
+
+  return {
+    error: null,
+  };
 }
