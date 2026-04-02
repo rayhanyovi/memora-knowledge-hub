@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { requireUser } from "@/src/lib/auth";
+import { requireDocumentEditor, requireWorkspaceEditor } from "@/src/lib/authz";
 import { ensureUserBootstrap } from "@/src/lib/bootstrap";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
@@ -18,6 +19,7 @@ export async function bootstrapUser() {
 
 export async function createWorkspaceNote(workspaceId: string) {
   const user = await requireUser();
+  await requireWorkspaceEditor(workspaceId, user.id);
   const supabase = await createServerSupabaseClient();
 
   const { data: document, error: documentError } = await supabase
@@ -51,19 +53,27 @@ export async function createWorkspaceNote(workspaceId: string) {
 
 export async function renameDocument(documentId: string, title: string) {
   const user = await requireUser();
-  const supabase = await createServerSupabaseClient();
+  try {
+    await requireDocumentEditor(documentId, user.id);
+    const supabase = await createServerSupabaseClient();
 
-  const { error } = await supabase
-    .from("documents")
-    .update({
-      title: normalizeTitle(title),
-      updated_by: user.id,
-    })
-    .eq("id", documentId);
+    const { error } = await supabase
+      .from("documents")
+      .update({
+        title: normalizeTitle(title),
+        updated_by: user.id,
+      })
+      .eq("id", documentId);
 
-  if (error) {
+    if (error) {
+      return {
+        error: error.message,
+      };
+    }
+  } catch (error) {
     return {
-      error: error.message,
+      error:
+        error instanceof Error ? error.message : "Unable to rename the document.",
     };
   }
 
