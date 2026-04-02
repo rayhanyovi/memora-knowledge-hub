@@ -10,8 +10,26 @@ import {
 } from "@/src/hocuspocus/persistence";
 import { parseMemoraRoomName } from "@/src/hocuspocus/room-name";
 
-export function createMemoraHocuspocusServer() {
-  const env = getHocuspocusServerEnv();
+type MemoraHocuspocusServerDependencies = {
+  assertAllowedOrigin?: typeof assertAllowedHocuspocusOrigin;
+  authenticate?: typeof authenticateRealtimeConnection;
+  env?: ReturnType<typeof getHocuspocusServerEnv>;
+  loadDocument?: typeof loadDocumentFromDatabase;
+  logEvent?: typeof logHocuspocusEvent;
+  storeDocument?: typeof storeDocumentInDatabase;
+};
+
+export function createMemoraHocuspocusServer(
+  dependencies: MemoraHocuspocusServerDependencies = {},
+) {
+  const env = dependencies.env ?? getHocuspocusServerEnv();
+  const assertAllowedOrigin =
+    dependencies.assertAllowedOrigin ?? assertAllowedHocuspocusOrigin;
+  const authenticate =
+    dependencies.authenticate ?? authenticateRealtimeConnection;
+  const loadDocument = dependencies.loadDocument ?? loadDocumentFromDatabase;
+  const storeDocument = dependencies.storeDocument ?? storeDocumentInDatabase;
+  const logEvent = dependencies.logEvent ?? logHocuspocusEvent;
 
   return new Server({
     name: "memora",
@@ -21,10 +39,10 @@ export function createMemoraHocuspocusServer() {
     maxDebounce: 5_000,
     quiet: process.env.NODE_ENV === "test",
     async onUpgrade({ request }) {
-      assertAllowedHocuspocusOrigin(request.headers.origin, env.allowedOrigins);
+      assertAllowedOrigin(request.headers.origin, env.allowedOrigins);
     },
     async onListen() {
-      logHocuspocusEvent("info", "server.listen", {
+      logEvent("info", "server.listen", {
         host: env.host,
         port: env.port,
         allowedOrigins: env.allowedOrigins,
@@ -34,9 +52,9 @@ export function createMemoraHocuspocusServer() {
       parseMemoraRoomName(documentName);
     },
     async onAuthenticate({ documentName, token }) {
-      const authContext = await authenticateRealtimeConnection(token, documentName);
+      const authContext = await authenticate(token, documentName);
 
-      logHocuspocusEvent("info", "document.authenticate", {
+      logEvent("info", "document.authenticate", {
         documentName,
         userId: authContext.userId,
         workspaceId: authContext.workspaceId,
@@ -47,9 +65,9 @@ export function createMemoraHocuspocusServer() {
       return authContext;
     },
     async onLoadDocument({ documentName }) {
-      const document = await loadDocumentFromDatabase(documentName);
+      const document = await loadDocument(documentName);
 
-      logHocuspocusEvent("info", "document.load", {
+      logEvent("info", "document.load", {
         documentName,
       });
 
@@ -59,9 +77,9 @@ export function createMemoraHocuspocusServer() {
       const userId =
         context && typeof context.userId === "string" ? context.userId : null;
 
-      await storeDocumentInDatabase(documentName, document, userId);
+      await storeDocument(documentName, document, userId);
 
-      logHocuspocusEvent("info", "document.store", {
+      logEvent("info", "document.store", {
         documentName,
         userId,
       });
