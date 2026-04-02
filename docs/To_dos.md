@@ -71,7 +71,7 @@ Status legend:
 - [x] Add `/invite/[token]` invite acceptance route.
 - [x] Enforce invite expiry, one-time consumption, and duplicate-membership handling.
 - [x] Extract shared authz helpers for `owner`, `admin`, `editor`, and `viewer` checks across Server Actions and realtime.
-- [ ] Add Vitest coverage for role restrictions, invite validation, and membership edge cases.
+- [x] Add Vitest coverage for role restrictions, invite validation, and membership edge cases.
 - [ ] Add Playwright coverage for team workspace creation, workspace switching, invite acceptance, and non-member redirects.
 
 ## Phase 4: Documents And Tree

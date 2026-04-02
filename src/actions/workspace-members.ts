@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { requireUser } from "@/src/lib/auth";
 import { getWorkspaceMembership, requireWorkspaceRole } from "@/src/lib/authz";
+import { getWorkspaceMemberRoleUpdateError } from "@/src/lib/workspace-policies";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
 export interface WorkspaceMemberActionState {
@@ -46,25 +47,17 @@ export async function updateWorkspaceMemberRole(
       };
     }
 
-    if (targetMembership.user_id === user.id) {
-      return {
-        error: "You cannot change your own role here.",
-      };
-    }
+    const roleUpdateError = getWorkspaceMemberRoleUpdateError({
+      actingRole: actingMembership.role,
+      targetRole: targetMembership.role,
+      currentUserId: user.id,
+      targetUserId: targetMembership.user_id,
+      nextRole: parsed.data.role,
+    });
 
-    if (targetMembership.role === "owner") {
+    if (roleUpdateError) {
       return {
-        error: "Owner role changes are not supported in v1.",
-      };
-    }
-
-    if (
-      actingMembership.role === "admin" &&
-      targetMembership.role === "admin" &&
-      parsed.data.role !== "admin"
-    ) {
-      return {
-        error: "Admins cannot demote other admins in v1.",
+        error: roleUpdateError,
       };
     }
 

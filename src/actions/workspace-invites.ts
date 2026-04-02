@@ -9,9 +9,13 @@ import { z } from "zod";
 import { requireUser } from "@/src/lib/auth";
 import { requireWorkspaceRole } from "@/src/lib/authz";
 import { getServerEnv } from "@/src/lib/env";
-import { getWorkspaceInviteByToken, isInviteExpired } from "@/src/lib/invites";
+import { getWorkspaceInviteByToken } from "@/src/lib/invites";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
+import {
+  evaluateWorkspaceInviteAcceptance,
+  getWorkspaceInviteCreationError,
+} from "@/src/lib/workspace-policies";
 
 export interface WorkspaceInviteActionState {
   error?: string;
@@ -79,12 +83,6 @@ export async function createWorkspaceInvite(
       };
     }
 
-    if (workspace.type !== "team") {
-      return {
-        error: "Invites are only available for team workspaces.",
-      };
-    }
-
     const { data: existingProfile, error: profileError } = await supabase
       .from("profiles")
       .select("id")
@@ -96,6 +94,8 @@ export async function createWorkspaceInvite(
         error: profileError.message,
       };
     }
+
+    let hasExistingMembership = false;
 
     if (existingProfile) {
       const { data: existingMembership, error: membershipError } = await supabase
@@ -110,12 +110,18 @@ export async function createWorkspaceInvite(
           error: membershipError.message,
         };
       }
+      hasExistingMembership = !!existingMembership;
+    }
 
-      if (existingMembership) {
-        return {
-          error: "That user is already a member of this workspace.",
-        };
-      }
+    const inviteCreationError = getWorkspaceInviteCreationError({
+      workspaceType: workspace.type,
+      existingMembership: hasExistingMembership,
+    });
+
+    if (inviteCreationError) {
+      return {
+        error: inviteCreationError,
+      };
     }
 
     const { rawToken, tokenHash } = createInviteToken();
@@ -199,24 +205,6 @@ export async function acceptWorkspaceInvite(
     };
   }
 
-  if (invite.acceptedAt) {
-    return {
-      error: "This invite link has already been used.",
-    };
-  }
-
-  if (isInviteExpired(invite.expiresAt)) {
-    return {
-      error: "This invite link has expired.",
-    };
-  }
-
-  if (!user.email || user.email.toLowerCase() !== invite.email.toLowerCase()) {
-    return {
-      error: `Sign in as ${invite.email} to accept this invite.`,
-    };
-  }
-
   const admin = createAdminSupabaseClient();
   const { data: existingMembership, error: membershipError } = await admin
     .from("workspace_members")
@@ -231,7 +219,21 @@ export async function acceptWorkspaceInvite(
     };
   }
 
-  if (!existingMembership) {
+  const acceptanceResult = evaluateWorkspaceInviteAcceptance({
+    acceptedAt: invite.acceptedAt,
+    expiresAt: invite.expiresAt,
+    invitedEmail: invite.email,
+    currentUserEmail: user.email,
+    hasExistingMembership: !!existingMembership,
+  });
+
+  if (acceptanceResult.error) {
+    return {
+      error: acceptanceResult.error,
+    };
+  }
+
+  if (acceptanceResult.shouldCreateMembership) {
     const { error: insertError } = await admin.from("workspace_members").insert({
       workspace_id: invite.workspaceId,
       user_id: user.id,

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 import type { WorkspaceInviteRole } from "@/src/types/database";
+import { isWorkspaceInviteExpired } from "@/src/lib/workspace-policies";
 
 export interface WorkspaceInviteDetails {
   id: string;
@@ -55,5 +56,5 @@ export async function getWorkspaceInviteByToken(token: string) {
 }
 
 export function isInviteExpired(expiresAt: string) {
-  return new Date(expiresAt).getTime() <= Date.now();
+  return isWorkspaceInviteExpired(expiresAt);
 }
