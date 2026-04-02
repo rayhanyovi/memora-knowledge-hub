@@ -245,16 +245,25 @@ export async function acceptWorkspaceInvite(
     }
   }
 
-  const { error: inviteUpdateError } = await admin
+  const { data: consumedInvite, error: inviteUpdateError } = await admin
     .from("workspace_invites")
     .update({
       accepted_at: new Date().toISOString(),
     })
-    .eq("id", invite.id);
+    .eq("id", invite.id)
+    .is("accepted_at", null)
+    .select("id")
+    .maybeSingle();
 
   if (inviteUpdateError) {
     return {
       error: inviteUpdateError.message,
+    };
+  }
+
+  if (!consumedInvite) {
+    return {
+      error: "This invite link has already been consumed.",
     };
   }
 

@@ -69,7 +69,7 @@ Status legend:
 - [x] Add role update actions for owner and admin users.
 - [x] Implement invite creation flow for owner and admin users.
 - [x] Add `/invite/[token]` invite acceptance route.
-- [ ] Enforce invite expiry, one-time consumption, and duplicate-membership handling.
+- [x] Enforce invite expiry, one-time consumption, and duplicate-membership handling.
 - [x] Extract shared authz helpers for `owner`, `admin`, `editor`, and `viewer` checks across Server Actions and realtime.
 - [ ] Add Vitest coverage for role restrictions, invite validation, and membership edge cases.
 - [ ] Add Playwright coverage for team workspace creation, workspace switching, invite acceptance, and non-member redirects.

@@ -167,6 +167,7 @@ export async function listWorkspaceInvites(workspaceId: string) {
     .select("id, email, role, expires_at, created_at")
     .eq("workspace_id", workspaceId)
     .is("accepted_at", null)
+    .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: false });
 
   if (error || !data?.length) {
