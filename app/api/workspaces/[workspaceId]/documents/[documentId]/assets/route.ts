@@ -7,12 +7,18 @@ import {
   isWorkspaceAssetPathForDocument,
   validateImageUpload,
 } from "@/src/lib/assets";
+import { getCurrentUser } from "@/src/lib/auth";
 import { requireDocumentRole } from "@/src/lib/authz";
 import {
   formatMissingEnvMessage,
   getPublicEnv,
   PUBLIC_SUPABASE_ENV_KEYS,
 } from "@/src/lib/env";
+import {
+  deleteMockWorkspaceAsset,
+  getMockWorkspaceAsset,
+  storeMockWorkspaceAsset,
+} from "@/src/lib/e2e/mock-assets";
 import { logMemoraEvent } from "@/src/lib/logger";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
@@ -29,8 +35,24 @@ async function requireAssetDocumentAccess(
   allowedRoles: Parameters<typeof requireDocumentRole>[2],
 ) {
   const env = getPublicEnv();
+  const user = await getCurrentUser();
 
-  if (!env.isSupabaseConfigured) {
+  if (!user) {
+    logMemoraEvent("assets", "warn", "assets.access.denied", {
+      workspaceId,
+      documentId,
+      reason: "Unauthenticated request.",
+      allowedRoles,
+    });
+    return {
+      error: NextResponse.json(
+        { error: "Authentication is required." },
+        { status: 401 },
+      ),
+    };
+  }
+
+  if (!env.isSupabaseConfigured && !env.isE2EAuthMockEnabled) {
     return {
       error: NextResponse.json(
         {
@@ -44,26 +66,6 @@ async function requireAssetDocumentAccess(
           ),
         },
         { status: 503 },
-      ),
-    };
-  }
-
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    logMemoraEvent("assets", "warn", "assets.access.denied", {
-      workspaceId,
-      documentId,
-      reason: "Unauthenticated request.",
-      allowedRoles,
-    });
-    return {
-      error: NextResponse.json(
-        { error: "Authentication is required." },
-        { status: 401 },
       ),
     };
   }
@@ -110,7 +112,9 @@ async function requireAssetDocumentAccess(
 
   return {
     error: null,
-    supabase,
+    supabase: env.isE2EAuthMockEnabled
+      ? null
+      : await createServerSupabaseClient(),
   };
 }
 
@@ -168,6 +172,25 @@ export async function POST(
   }
 
   const assetPath = buildWorkspaceAssetPath(workspaceId, documentId, file.name);
+
+  if (!access.supabase) {
+    await storeMockWorkspaceAsset(assetPath, file);
+
+    logMemoraEvent("assets", "info", "assets.upload.succeeded", {
+      workspaceId,
+      documentId,
+      filename: file.name,
+      path: assetPath,
+      storage: "mock",
+    });
+
+    return NextResponse.json({
+      bucket: WORKSPACE_ASSETS_BUCKET,
+      path: assetPath,
+      src: buildWorkspaceAssetReadUrl(workspaceId, documentId, assetPath),
+    });
+  }
+
   const { error: uploadError } = await access.supabase.storage
     .from(WORKSPACE_ASSETS_BUCKET)
     .upload(assetPath, file, {
@@ -234,6 +257,43 @@ export async function GET(
     );
   }
 
+  if (!access.supabase) {
+    const asset = getMockWorkspaceAsset(assetPath);
+
+    if (!asset) {
+      logMemoraEvent("assets", "warn", "assets.read.failed", {
+        workspaceId,
+        documentId,
+        path: assetPath,
+        message: "Mock asset not found.",
+      });
+      return NextResponse.json(
+        { error: "Asset not found." },
+        { status: 404 },
+      );
+    }
+
+    logMemoraEvent("assets", "info", "assets.read.succeeded", {
+      workspaceId,
+      documentId,
+      path: assetPath,
+      storage: "mock",
+    });
+
+    const assetBytes = asset.data.buffer.slice(
+      asset.data.byteOffset,
+      asset.data.byteOffset + asset.data.byteLength,
+    ) as ArrayBuffer;
+
+    return new Response(assetBytes, {
+      headers: {
+        "Cache-Control": "private, max-age=3600",
+        "Content-Type": asset.contentType,
+        "Content-Disposition": `inline; filename="${asset.filename}"`,
+      },
+    });
+  }
+
   const { data, error } = await access.supabase.storage
     .from(WORKSPACE_ASSETS_BUCKET)
     .download(assetPath);
@@ -292,6 +352,33 @@ export async function DELETE(
       { error: "Asset path is invalid for this document." },
       { status: 400 },
     );
+  }
+
+  if (!access.supabase) {
+    const deleted = deleteMockWorkspaceAsset(assetPath);
+
+    if (!deleted) {
+      logMemoraEvent("assets", "error", "assets.delete.failed", {
+        workspaceId,
+        documentId,
+        path: assetPath,
+        message: "Asset not found.",
+      });
+      return NextResponse.json(
+        { error: "Asset not found." },
+        { status: 404 },
+      );
+    }
+
+    logMemoraEvent("assets", "info", "assets.delete.succeeded", {
+      workspaceId,
+      documentId,
+      path: assetPath,
+      storage: "mock",
+    });
+    return new Response(null, {
+      status: 204,
+    });
   }
 
   const { error } = await access.supabase.storage

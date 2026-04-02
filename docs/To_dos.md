@@ -127,9 +127,9 @@ Status legend:
 - [x] Add server-side file-size validation.
 - [x] Return stable asset references that survive reload and note sharing.
 - [x] Enforce workspace boundary checks on asset upload, read, and deletion paths.
-- [ ] Ensure uploaded assets render correctly after page reload.
+- [x] Ensure uploaded assets render correctly after page reload.
 - [x] Add Vitest coverage for validation and workspace-boundary rules.
-- [ ] Add Playwright coverage for file upload, image render after reload, and unauthorized upload attempts.
+- [x] Add Playwright coverage for file upload, image render after reload, and unauthorized upload attempts.
 
 ## Phase 7: Deployment And Operations
 

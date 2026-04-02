@@ -137,6 +137,7 @@ export function NoteEditor({
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-2">
           {draftCoverImagePath ? (
             <div
+              data-testid="note-cover-preview"
               className="h-32 w-full rounded-2xl border border-border bg-cover bg-center"
               style={{ backgroundImage: `url(${draftCoverImagePath})` }}
             />
@@ -155,7 +156,7 @@ export function NoteEditor({
               >
                 Icon
               </Label>
-              <form action={submitDocumentIcon.bind(null, documentId)}>
+              <form action={submitDocumentIcon.bind(null, documentId)} className="space-y-2">
                 <Input
                   id="note-icon"
                   name="icon"
@@ -173,6 +174,9 @@ export function NoteEditor({
                   maxLength={8}
                   className="h-10"
                 />
+                <Button type="submit" variant="outline" size="sm" className="w-full">
+                  Save icon
+                </Button>
                 <button type="submit" hidden tabIndex={-1} data-form-submit />
               </form>
             </div>
@@ -183,7 +187,7 @@ export function NoteEditor({
               >
                 Cover image
               </Label>
-              <form action={submitDocumentCover.bind(null, documentId)}>
+              <form action={submitDocumentCover.bind(null, documentId)} className="space-y-2">
                 <Input
                   id="cover-image-path"
                   name="coverImagePath"
@@ -200,6 +204,9 @@ export function NoteEditor({
                   placeholder="https://..."
                   className="h-10"
                 />
+                <Button type="submit" variant="outline" size="sm">
+                  Save cover
+                </Button>
                 <button type="submit" hidden tabIndex={-1} data-form-submit />
               </form>
             </div>
