@@ -1,0 +1,102 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+
+import { requireUser } from "@/src/lib/auth";
+import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
+
+export interface WorkspaceActionState {
+  error?: string;
+}
+
+const createWorkspaceSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Workspace name is required.")
+    .max(80, "Workspace name must be 80 characters or fewer."),
+});
+
+function starterTitle(workspaceName: string) {
+  return `${workspaceName} Home`;
+}
+
+export async function createTeamWorkspace(
+  _prevState: WorkspaceActionState,
+  formData: FormData,
+): Promise<WorkspaceActionState> {
+  const user = await requireUser();
+  const parsed = createWorkspaceSchema.safeParse({
+    name: formData.get("name"),
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid form submission.",
+    };
+  }
+
+  const admin = createAdminSupabaseClient();
+
+  const { data: workspace, error: workspaceError } = await admin
+    .from("workspaces")
+    .insert({
+      type: "team",
+      name: parsed.data.name,
+      created_by: user.id,
+    })
+    .select("id, name")
+    .single();
+
+  if (workspaceError) {
+    return {
+      error: workspaceError.message,
+    };
+  }
+
+  const { error: membershipError } = await admin.from("workspace_members").insert({
+    workspace_id: workspace.id,
+    user_id: user.id,
+    role: "owner",
+  });
+
+  if (membershipError) {
+    return {
+      error: membershipError.message,
+    };
+  }
+
+  const { data: document, error: documentError } = await admin
+    .from("documents")
+    .insert({
+      workspace_id: workspace.id,
+      parent_id: null,
+      position: 0,
+      title: starterTitle(workspace.name),
+      created_by: user.id,
+      updated_by: user.id,
+    })
+    .select("id")
+    .single();
+
+  if (documentError) {
+    return {
+      error: documentError.message,
+    };
+  }
+
+  const { error: bodyError } = await admin.from("document_bodies").insert({
+    document_id: document.id,
+    workspace_id: workspace.id,
+    updated_by: user.id,
+  });
+
+  if (bodyError) {
+    return {
+      error: bodyError.message,
+    };
+  }
+
+  redirect(`/app/${workspace.id}/notes/${document.id}`);
+}

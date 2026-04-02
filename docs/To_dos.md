@@ -63,7 +63,7 @@ Status legend:
 - [x] Redirect first-login users to `/app/[workspaceId]/notes/[documentId]`.
 - [x] Add Vitest coverage to prove bootstrap is idempotent.
 - [ ] Build the workspace switcher UI.
-- [ ] Implement team workspace creation flow.
+- [x] Implement team workspace creation flow.
 - [ ] Add the workspace settings route and shell.
 - [ ] Add workspace member listing with role display.
 - [ ] Add role update actions for owner and admin users.

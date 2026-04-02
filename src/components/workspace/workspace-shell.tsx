@@ -8,6 +8,7 @@ import { Button } from "@/src/components/ui/button";
 import { cn } from "@/src/lib/utils";
 import type { DocumentRow, WorkspaceRow } from "@/src/types/database";
 
+import { CreateWorkspaceForm } from "./create-workspace-form";
 import { NoteEditor } from "./note-editor";
 
 interface WorkspaceShellProps {
@@ -50,6 +51,8 @@ export function WorkspaceShell({
             </form>
           </div>
         </div>
+
+        <CreateWorkspaceForm />
 
         <div className="flex items-center justify-between border-b border-sidebar-border px-5 py-4">
           <div>
