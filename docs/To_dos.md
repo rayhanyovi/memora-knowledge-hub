@@ -18,7 +18,7 @@ Status legend:
 - [x] Decide the local dependency strategy for Blocksmith through public package output only.
 - [x] Expand `.env.example` to cover `NEXT_PUBLIC_MEMORA_MODE`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL`, `HOCUSPOCUS_ALLOWED_ORIGINS`, `APP_URL`, `HOCUSPOCUS_HOST`, and `HOCUSPOCUS_PORT`.
 - [x] Document the local Blocksmith rebuild and watch workflow for linked-package development.
-- [ ] Add Vitest to the repo and create the `test:unit` script.
+- [x] Add Vitest to the repo and create the `test:unit` script.
 - [ ] Add Playwright to the repo and create the `test:e2e` script.
 - [ ] Add CI to run `lint`, `build`, `test:unit`, and `test:e2e`.
 - [ ] Add shared test env conventions for Supabase, Hocuspocus, and auth callback URLs.
