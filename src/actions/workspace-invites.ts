@@ -8,7 +8,11 @@ import { z } from "zod";
 
 import { requireUser } from "@/src/lib/auth";
 import { requireWorkspaceRole } from "@/src/lib/authz";
-import { getServerEnv } from "@/src/lib/env";
+import {
+  formatMissingEnvMessage,
+  getServerEnv,
+  SERVER_ADMIN_ENV_KEYS,
+} from "@/src/lib/env";
 import { getWorkspaceInviteByToken } from "@/src/lib/invites";
 import { getEmailDomain, logMemoraEvent } from "@/src/lib/logger";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
@@ -55,6 +59,21 @@ export async function createWorkspaceInvite(
   _prevState: WorkspaceInviteActionState,
   formData: FormData,
 ): Promise<WorkspaceInviteActionState> {
+  const env = getServerEnv();
+
+  if (!env.isAdminConfigured) {
+    return {
+      error: formatMissingEnvMessage(
+        "Workspace invites",
+        env.missingKeys.filter((key) =>
+          SERVER_ADMIN_ENV_KEYS.includes(
+            key as (typeof SERVER_ADMIN_ENV_KEYS)[number],
+          ),
+        ),
+      ),
+    };
+  }
+
   const user = await requireUser();
   const parsed = inviteSchema.safeParse({
     email: formData.get("email"),
@@ -259,6 +278,21 @@ export async function acceptWorkspaceInvite(
   prevState: AcceptWorkspaceInviteActionState,
 ): Promise<AcceptWorkspaceInviteActionState> {
   void prevState;
+  const env = getServerEnv();
+
+  if (!env.isAdminConfigured) {
+    return {
+      error: formatMissingEnvMessage(
+        "Workspace invites",
+        env.missingKeys.filter((key) =>
+          SERVER_ADMIN_ENV_KEYS.includes(
+            key as (typeof SERVER_ADMIN_ENV_KEYS)[number],
+          ),
+        ),
+      ),
+    };
+  }
+
   const user = await requireUser();
   const invite = await getWorkspaceInviteByToken(token);
 

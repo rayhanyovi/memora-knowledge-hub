@@ -8,6 +8,11 @@ import {
   validateImageUpload,
 } from "@/src/lib/assets";
 import { requireDocumentRole } from "@/src/lib/authz";
+import {
+  formatMissingEnvMessage,
+  getPublicEnv,
+  PUBLIC_SUPABASE_ENV_KEYS,
+} from "@/src/lib/env";
 import { logMemoraEvent } from "@/src/lib/logger";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 
@@ -23,6 +28,26 @@ async function requireAssetDocumentAccess(
   documentId: string,
   allowedRoles: Parameters<typeof requireDocumentRole>[2],
 ) {
+  const env = getPublicEnv();
+
+  if (!env.isSupabaseConfigured) {
+    return {
+      error: NextResponse.json(
+        {
+          error: formatMissingEnvMessage(
+            "Workspace asset access",
+            env.missingKeys.filter((key) =>
+              PUBLIC_SUPABASE_ENV_KEYS.includes(
+                key as (typeof PUBLIC_SUPABASE_ENV_KEYS)[number],
+              ),
+            ),
+          ),
+        },
+        { status: 503 },
+      ),
+    };
+  }
+
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },

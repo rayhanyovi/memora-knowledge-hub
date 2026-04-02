@@ -4,6 +4,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireUser } from "@/src/lib/auth";
+import {
+  formatMissingEnvMessage,
+  getServerEnv,
+  SERVER_ADMIN_ENV_KEYS,
+} from "@/src/lib/env";
 import { logMemoraEvent } from "@/src/lib/logger";
 import { createAdminSupabaseClient } from "@/src/lib/supabase/admin";
 
@@ -27,6 +32,21 @@ export async function createTeamWorkspace(
   _prevState: WorkspaceActionState,
   formData: FormData,
 ): Promise<WorkspaceActionState> {
+  const env = getServerEnv();
+
+  if (!env.isAdminConfigured) {
+    return {
+      error: formatMissingEnvMessage(
+        "Team workspace creation",
+        env.missingKeys.filter((key) =>
+          SERVER_ADMIN_ENV_KEYS.includes(
+            key as (typeof SERVER_ADMIN_ENV_KEYS)[number],
+          ),
+        ),
+      ),
+    };
+  }
+
   const user = await requireUser();
   const parsed = createWorkspaceSchema.safeParse({
     name: formData.get("name"),
