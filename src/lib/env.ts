@@ -23,6 +23,7 @@ export function getPublicEnv() {
     mode,
     supabaseUrl: readRequired("NEXT_PUBLIC_SUPABASE_URL"),
     supabaseAnonKey: readRequired("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+    hocuspocusUrl: readRequired("NEXT_PUBLIC_MEMORA_HOCUSPOCUS_URL"),
   };
 }
 

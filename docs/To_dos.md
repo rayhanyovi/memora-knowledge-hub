@@ -105,7 +105,7 @@ Status legend:
 - [x] Keep title, icon, and cover in Memora metadata instead of Yjs content.
 - [x] Keep the temporary IndexedDB-only persistence path behind a Memora adapter boundary.
 - [x] Add a standalone Hocuspocus service to the Memora repo.
-- [ ] Replace the temporary IndexedDB-only path with Hocuspocus plus IndexedDB cache behavior.
+- [x] Replace the temporary IndexedDB-only path with Hocuspocus plus IndexedDB cache behavior.
 - [ ] Pass collaboration user metadata from Memora into Blocksmith.
 - [x] Parse and validate realtime room names in the format `workspace/{workspaceId}/document/{documentId}`.
 - [x] Authenticate websocket connections with the Supabase session token.

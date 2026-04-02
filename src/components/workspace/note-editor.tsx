@@ -13,7 +13,7 @@ import {
 } from "@/src/actions/documents";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
-import { createMemoraKickoffPersistenceAdapter } from "@/src/lib/blocksmith/persistence";
+import { createMemoraRealtimePersistenceAdapter } from "@/src/lib/blocksmith/persistence";
 import type { DocumentRow } from "@/src/types/database";
 
 interface NoteEditorProps {
@@ -53,7 +53,7 @@ export function NoteEditor({
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const persistence = useMemo(
-    () => createMemoraKickoffPersistenceAdapter(workspaceId),
+    () => createMemoraRealtimePersistenceAdapter(workspaceId),
     [workspaceId],
   );
   const moveTargets = documents.filter((document) => document.id !== documentId);
