@@ -7,6 +7,7 @@ import {
   updateWorkspaceMemberRole,
 } from "@/src/actions/workspace-members";
 import { Button } from "@/src/components/ui/button";
+import { Select } from "@/src/components/ui/select";
 
 const initialState: WorkspaceMemberActionState = {};
 
@@ -29,16 +30,16 @@ export function WorkspaceMemberRoleForm({
   return (
     <form action={formAction} className="flex flex-col items-end gap-2">
       <div className="flex items-center gap-2">
-        <select
+        <Select
           name="role"
           defaultValue={currentRole}
           disabled={isPending}
-          className="h-9 rounded-lg border border-input bg-background px-3 text-sm text-foreground shadow-xs focus:outline-none focus:ring-2 focus:ring-ring"
+          className="h-9 min-w-28"
         >
           <option value="admin">Admin</option>
           <option value="editor">Editor</option>
           <option value="viewer">Viewer</option>
-        </select>
+        </Select>
         <Button size="sm" type="submit" disabled={isPending}>
           {isPending ? "Saving..." : "Update"}
         </Button>

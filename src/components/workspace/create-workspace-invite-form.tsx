@@ -9,6 +9,7 @@ import {
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
+import { Select } from "@/src/components/ui/select";
 
 const initialState: WorkspaceInviteActionState = {};
 
@@ -64,16 +65,15 @@ export function CreateWorkspaceInviteForm({
 
         <div className="space-y-2">
           <Label htmlFor="invite-role">Role</Label>
-          <select
+          <Select
             id="invite-role"
             name="role"
             defaultValue="editor"
-            className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
             <option value="admin">Admin</option>
             <option value="editor">Editor</option>
             <option value="viewer">Viewer</option>
-          </select>
+          </Select>
         </div>
 
         <div className="flex items-end">

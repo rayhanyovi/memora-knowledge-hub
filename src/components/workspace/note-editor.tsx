@@ -17,6 +17,8 @@ import {
 } from "@/src/actions/documents";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
+import { Label } from "@/src/components/ui/label";
+import { Select } from "@/src/components/ui/select";
 import { createMemoraRealtimePersistenceAdapter } from "@/src/lib/blocksmith/persistence";
 import { createMemoraFileUploadAdapter } from "@/src/lib/blocksmith/uploads";
 import {
@@ -217,12 +219,12 @@ export function NoteEditor({
           </p>
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-24 space-y-2">
-              <label
+              <Label
                 htmlFor="note-icon"
                 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"
               >
                 Icon
-              </label>
+              </Label>
               <Input
                 id="note-icon"
                 value={draftIcon}
@@ -240,12 +242,12 @@ export function NoteEditor({
               />
             </div>
             <div className="min-w-[260px] flex-1 space-y-2">
-              <label
+              <Label
                 htmlFor="cover-image-path"
                 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"
               >
                 Cover image
-              </label>
+              </Label>
               <Input
                 id="cover-image-path"
                 value={draftCoverImagePath}
@@ -262,17 +264,16 @@ export function NoteEditor({
               />
             </div>
             <div className="min-w-[220px] space-y-2">
-              <label
+              <Label
                 htmlFor="parent-note"
                 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"
               >
                 Parent note
-              </label>
-              <select
+              </Label>
+              <Select
                 id="parent-note"
                 value={draftParentId}
                 onChange={(event) => setDraftParentId(event.target.value)}
-                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">Root level</option>
                 {moveTargets.map((document) => (
@@ -280,7 +281,7 @@ export function NoteEditor({
                     {document.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <Button type="button" variant="outline" onClick={commitMove} disabled={isPending}>
               Move note
