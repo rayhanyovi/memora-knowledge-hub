@@ -14,6 +14,11 @@ function normalizeTitle(title: string) {
   return trimmed.length > 0 ? trimmed : "Untitled";
 }
 
+function normalizeIcon(icon: string) {
+  const trimmed = icon.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 type ReorderDirection = "up" | "down";
 type DocumentOrderRow = {
   id: string;
@@ -222,6 +227,37 @@ export async function renameDocument(documentId: string, title: string) {
     return {
       error:
         error instanceof Error ? error.message : "Unable to rename the document.",
+    };
+  }
+
+  return {
+    error: null,
+  };
+}
+
+export async function updateDocumentIcon(documentId: string, icon: string) {
+  const user = await requireUser();
+
+  try {
+    await requireDocumentEditor(documentId, user.id);
+    const supabase = await createServerSupabaseClient();
+    const { error } = await supabase
+      .from("documents")
+      .update({
+        icon: normalizeIcon(icon),
+        updated_by: user.id,
+      })
+      .eq("id", documentId);
+
+    if (error) {
+      return {
+        error: error.message,
+      };
+    }
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error ? error.message : "Unable to update the document icon.",
     };
   }
 

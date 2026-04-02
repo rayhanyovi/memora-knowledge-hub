@@ -91,7 +91,7 @@ Status legend:
 - [x] Implement move flow across parents with circular ancestry protection.
 - [x] Implement archive flow with `archived_at`.
 - [x] Implement restore flow or explicitly document a no-restore archived-note policy in the UI and actions.
-- [ ] Implement note icon updates.
+- [x] Implement note icon updates.
 - [ ] Implement note cover metadata updates.
 - [ ] Add empty, loading, and error states for tree and metadata mutations.
 - [ ] Add Vitest coverage for move validation, reorder validation, and archive rules.

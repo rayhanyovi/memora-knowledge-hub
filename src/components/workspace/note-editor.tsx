@@ -4,7 +4,12 @@ import { useMemo, useState, useTransition } from "react";
 import { BlockEditor, type PageReference } from "@blocksmith/editor";
 import { useRouter } from "next/navigation";
 
-import { archiveDocument, moveDocument, renameDocument } from "@/src/actions/documents";
+import {
+  archiveDocument,
+  moveDocument,
+  renameDocument,
+  updateDocumentIcon,
+} from "@/src/actions/documents";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { createMemoraKickoffPersistenceAdapter } from "@/src/lib/blocksmith/persistence";
@@ -16,6 +21,7 @@ interface NoteEditorProps {
   workspaceId: string;
   documentId: string;
   title: string;
+  icon: string | null;
   parentId: string | null;
   documents: Pick<DocumentRow, "id" | "title" | "parent_id">[];
   pageReferences: PageReference[];
@@ -27,12 +33,14 @@ export function NoteEditor({
   workspaceId,
   documentId,
   title,
+  icon,
   parentId,
   documents,
   pageReferences,
 }: NoteEditorProps) {
   const router = useRouter();
   const [draftTitle, setDraftTitle] = useState(title);
+  const [draftIcon, setDraftIcon] = useState(icon ?? "");
   const [draftParentId, setDraftParentId] = useState(parentId ?? "");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
@@ -61,6 +69,28 @@ export function NoteEditor({
       }
 
       setDraftTitle(normalizedTitle);
+      setSaveError(null);
+      router.refresh();
+    });
+  };
+
+  const commitIcon = () => {
+    const normalizedIcon = draftIcon.trim();
+
+    if (normalizedIcon === (icon ?? "")) {
+      setDraftIcon(normalizedIcon);
+      return;
+    }
+
+    startTransition(async () => {
+      const result = await updateDocumentIcon(documentId, normalizedIcon);
+
+      if (result.error) {
+        setSaveError(result.error);
+        return;
+      }
+
+      setDraftIcon(normalizedIcon);
       setSaveError(null);
       router.refresh();
     });
@@ -115,6 +145,29 @@ export function NoteEditor({
             {workspaceName}
           </p>
           <div className="flex flex-wrap items-end gap-3">
+            <div className="w-24 space-y-2">
+              <label
+                htmlFor="note-icon"
+                className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+              >
+                Icon
+              </label>
+              <Input
+                id="note-icon"
+                value={draftIcon}
+                onChange={(event) => setDraftIcon(event.target.value)}
+                onBlur={commitIcon}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    commitIcon();
+                  }
+                }}
+                placeholder=":)"
+                maxLength={8}
+                className="h-10"
+              />
+            </div>
             <div className="min-w-[220px] space-y-2">
               <label
                 htmlFor="parent-note"
