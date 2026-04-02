@@ -1,9 +1,13 @@
 import Link from "next/link";
-import { FileText, LogOut, Plus, Settings } from "lucide-react";
+import { ChevronDown, ChevronUp, FileText, LogOut, Plus, Settings } from "lucide-react";
 import type { PageReference } from "@blocksmith/editor";
 
 import { signOut } from "@/src/actions/auth";
-import { createChildNote, createWorkspaceNote } from "@/src/actions/documents";
+import {
+  createChildNote,
+  createWorkspaceNote,
+  reorderSiblingNote,
+} from "@/src/actions/documents";
 import { Button } from "@/src/components/ui/button";
 import { cn } from "@/src/lib/utils";
 import type { DocumentRow, WorkspaceRow } from "@/src/types/database";
@@ -89,17 +93,41 @@ export function WorkspaceShell({
               <span className="truncate font-medium">{document.title}</span>
             </Link>
 
-            <form action={createChildNote.bind(null, workspace.id, document.id)}>
-              <Button
-                size="icon"
-                type="submit"
-                variant="ghost"
-                aria-label={`Create child note under ${document.title}`}
-                className="size-8 shrink-0 opacity-70 group-hover:opacity-100"
-              >
-                <Plus className="size-4" />
-              </Button>
-            </form>
+            <div className="flex shrink-0 items-center gap-1 opacity-70 group-hover:opacity-100">
+              <form action={reorderSiblingNote.bind(null, document.id, "up")}>
+                <Button
+                  size="icon"
+                  type="submit"
+                  variant="ghost"
+                  aria-label={`Move ${document.title} up`}
+                  className="size-8"
+                >
+                  <ChevronUp className="size-4" />
+                </Button>
+              </form>
+              <form action={reorderSiblingNote.bind(null, document.id, "down")}>
+                <Button
+                  size="icon"
+                  type="submit"
+                  variant="ghost"
+                  aria-label={`Move ${document.title} down`}
+                  className="size-8"
+                >
+                  <ChevronDown className="size-4" />
+                </Button>
+              </form>
+              <form action={createChildNote.bind(null, workspace.id, document.id)}>
+                <Button
+                  size="icon"
+                  type="submit"
+                  variant="ghost"
+                  aria-label={`Create child note under ${document.title}`}
+                  className="size-8"
+                >
+                  <Plus className="size-4" />
+                </Button>
+              </form>
+            </div>
           </div>
 
           {document.children.length ? renderDocumentLinks(document.children, depth + 1) : null}
