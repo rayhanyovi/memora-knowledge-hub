@@ -8,6 +8,8 @@
 
 ### Vercel environment
 
+For an explicit step-by-step production verification checklist, see `docs/Deployment_smoke.md`.
+
 Use `.env.saas.example` as the source for Vercel project variables:
 
 - `NEXT_PUBLIC_MEMORA_MODE=saas`
@@ -62,6 +64,8 @@ Projects/
 - `SUPABASE_DB_URL` must point to the Postgres database behind your Supabase project so Hocuspocus can read and store `document_bodies.yjs_state`.
 
 ### Compose
+
+For an explicit self-host smoke checklist and pass/fail criteria, see `docs/Deployment_smoke.md`.
 
 - `docker-compose.yml` builds both services from the parent directory as the Docker context.
 - `web` exposes port `3000`.

@@ -140,8 +140,8 @@ Status legend:
 - [x] Create `docker-compose.yml` for `web` and `hocuspocus`.
 - [x] Add health checks for the web app and Hocuspocus service.
 - [x] Add self-host environment examples and operator notes for external Supabase.
-- [ ] Verify hosted SaaS smoke flows for auth, note routes, uploads, and collaboration.
-- [ ] Verify `docker compose up` boots `web` and `hocuspocus` cleanly against an external Supabase project.
+- [ ] Verify hosted SaaS smoke flows for auth, note routes, uploads, and collaboration. Operator checklist now documented in `docs/Deployment_smoke.md`; requires a real Vercel deployment plus external Hocuspocus.
+- [ ] Verify `docker compose up` boots `web` and `hocuspocus` cleanly against an external Supabase project. Operator checklist now documented in `docs/Deployment_smoke.md`; requires Docker daemon availability and a real external Supabase configuration.
 - [x] Document the operational boundary that Vercel hosts the web app, not the websocket server.
 
 ## Phase 8: Hardening And Release Readiness
@@ -170,9 +170,9 @@ Status legend:
 - [x] Image uploads work through Supabase Storage with stable references.
   Verification: Playwright upload and reload coverage plus Vitest validation and boundary tests.
 - [ ] The web app runs on Vercel for SaaS with external Hocuspocus.
-  Verification: hosted smoke checklist for auth, notes, uploads, and collaboration.
+  Verification: hosted smoke checklist for auth, notes, uploads, and collaboration in `docs/Deployment_smoke.md`.
 - [ ] `docker compose up` runs `web` and `hocuspocus` for self-host mode against external Supabase.
-  Verification: self-host smoke checklist and documented operator steps.
+  Verification: self-host smoke checklist and documented operator steps in `docs/Deployment_smoke.md`.
 
 ## Out Of Scope For V1
 
