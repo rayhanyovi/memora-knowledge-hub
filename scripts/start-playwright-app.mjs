@@ -1,35 +1,18 @@
-import { cpSync, existsSync, rmSync } from "node:fs";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const repoRoot = process.cwd();
-const nextDir = path.join(repoRoot, ".next");
-const standaloneRoot = path.join(
-  nextDir,
-  "standalone",
-  "memora-knowledge-hub",
-);
-const standaloneServerPath = path.join(standaloneRoot, "server.js");
-const standaloneNextDir = path.join(standaloneRoot, ".next");
-const standaloneStaticDir = path.join(standaloneNextDir, "static");
-const standalonePublicDir = path.join(standaloneRoot, "public");
 
 function runBuild() {
-  rmSync(nextDir, {
-    recursive: true,
-    force: true,
-    maxRetries: 10,
-    retryDelay: 200,
-  });
-
   const [buildCommand, buildArgs] =
     process.platform === "win32"
       ? ["cmd.exe", ["/d", "/s", "/c", "npm run build"]]
       : ["npm", ["run", "build"]];
   const buildResult = spawnSync(buildCommand, buildArgs, {
     cwd: repoRoot,
-    env: process.env,
+    env: {
+      ...process.env,
+      NEXT_DISABLE_TURBOPACK: process.env.NEXT_DISABLE_TURBOPACK ?? "1",
+    },
     stdio: "inherit",
   });
 
@@ -45,23 +28,28 @@ function runBuild() {
   }
 }
 
-function copyRuntimeAssets() {
-  const sourceStaticDir = path.join(nextDir, "static");
-  const sourcePublicDir = path.join(repoRoot, "public");
+function runStart() {
+  const [startCommand, startArgs] =
+    process.platform === "win32"
+      ? ["cmd.exe", ["/d", "/s", "/c", "npm run start"]]
+      : ["npm", ["run", "start"]];
 
-  cpSync(sourceStaticDir, standaloneStaticDir, {
-    recursive: true,
-    force: true,
+  const startResult = spawnSync(startCommand, startArgs, {
+    cwd: repoRoot,
+    env: {
+      ...process.env,
+      HOSTNAME: process.env.HOSTNAME ?? "localhost",
+      PORT: process.env.PORT ?? "3100",
+    },
+    stdio: "inherit",
   });
 
-  if (existsSync(sourcePublicDir)) {
-    cpSync(sourcePublicDir, standalonePublicDir, {
-      recursive: true,
-      force: true,
-    });
+  if (startResult.error) {
+    throw startResult.error;
   }
+
+  process.exit(startResult.status ?? 0);
 }
 
 runBuild();
-copyRuntimeAssets();
-await import(pathToFileURL(standaloneServerPath).href);
+runStart();

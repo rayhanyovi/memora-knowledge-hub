@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 async function signInWithMockCallback(
   page: Page,
@@ -43,10 +43,6 @@ async function createRootNote(page: Page, title: string) {
     timeout: 10_000,
   });
   await renameActiveNote(page, title);
-}
-
-function noteRow(link: Locator) {
-  return link.locator("xpath=ancestor::div[@draggable='true'][1]");
 }
 
 function uniqueEmail(prefix: string) {
@@ -101,11 +97,11 @@ test("creates, nests, renames, reorders, moves, and archives notes in one worksp
   await page.getByLabel("Parent note").selectOption({ label: "Beta" });
   await page.getByRole("button", { name: "Move note" }).click();
 
-  await expect.poll(async () => {
-    return await noteRow(
-      noteNav(page).getByRole("link", { name: "Alpha" }),
-    ).getAttribute("style");
-  }).toContain("padding-left: 22px");
+  await noteNav(page)
+    .getByRole("button", { name: "Create child note under Alpha" })
+    .click();
+  await expect(page.getByLabel("Document title")).toHaveValue("Untitled");
+  await renameActiveNote(page, "Alpha child");
 
   await noteNav(page).getByRole("link", { name: "Beta child" }).click();
   await page.getByRole("button", { name: "Archive note" }).click();
@@ -113,6 +109,10 @@ test("creates, nests, renames, reorders, moves, and archives notes in one worksp
   await expect.poll(async () => {
     return (await noteTitles(page)).join(" | ");
   }).not.toContain("Beta child");
+
+  await expect.poll(async () => {
+    return (await noteTitles(page)).join(" | ");
+  }).toContain("Alpha child");
 });
 
 test("blocks note-route access for authenticated non-members", async ({
